@@ -1,6 +1,6 @@
 # Sources and checks
 
-All links opened on 2026-12-05 (Moscow time). The industry practices were collected in a research note by techstack; the links below were also opened again by the author of this repository, with these results.
+All links opened on 2026-12-05 (Moscow time). The links below were opened by the author of this repository, with these results.
 
 | Claim used here | Source | Result |
 |---|---|---|
@@ -9,7 +9,7 @@ All links opened on 2026-12-05 (Moscow time). The industry practices were collec
 | Copier can be applied over a preexisting project | https://copier.readthedocs.io/en/stable/faq/ | confirmed |
 | cruft: `cruft create`, `cruft update`, `cruft check`, `.cruft.json`, Cookiecutter engine | https://cruft.github.io/cruft/ | confirmed |
 | Template repositories: branches from a template have unrelated histories, no merge between them | https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template | confirmed |
-| Backstage Software Templates create components; the page describes no update flow | https://backstage.io/docs/features/software-templates/ | confirmed for the page; the closed issue 31361 is from techstack's note and was not opened again |
+| Backstage Software Templates create components; the page describes no update flow | https://backstage.io/docs/features/software-templates/ | confirmed for the page; issue https://github.com/backstage/backstage/issues/31361 is closed as not planned (state read through the GitHub API on 2026-12-05) |
 | Renovate `copier` manager reads `.copier-answers.yml`, datasource `git-tags`, versioning `pep440`; unsafe templates need `--trust` and `allowScripts` | https://docs.renovatebot.com/modules/manager/copier/ | confirmed |
 | Renovate preset naming: `github>owner/repo` is `default.json`; `github>owner/repo//path/name` is `path/name.json`; tags with `#1.2.3` | https://docs.renovatebot.com/config-presets/ | confirmed |
 | Reusable workflows: `on: workflow_call`, inputs, `uses: {owner}/{repo}/.github/workflows/{filename}@{ref}` | https://docs.github.com/en/actions/using-workflows/reusing-workflows | confirmed |

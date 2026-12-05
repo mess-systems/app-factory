@@ -2,7 +2,7 @@
 status: "accepted"
 date: 2026-12-05
 decision-makers: maintainer
-consulted: techstack (research note on practices)
+consulted: public sources listed in docs/sources.md
 informed: contributors
 ---
 

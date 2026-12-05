@@ -2,7 +2,7 @@
 
 The version is the Git tag (`vX.Y.Z`) that projects pin and that `copier update` follows (Copier reads Git tags and compares them as PEP 440 versions). Update the version in `template/tools/pipeline-checks/package.json`, the tag in `template/.github/workflows/ci.yml.jinja` and this file together; `bun run check:factory` checks that they agree.
 
-## 0.1.0 (draft, not tagged)
+## 0.1.0
 
 First draft of the factory, from the linked-workspace pipeline (ADR-016 of that project) and the lessons of the lw-chg-003 batch.
 
