@@ -2,7 +2,7 @@
 
 The pipeline that produces applications, kept as a repository. Every new project starts from it, every existing project can pull its updates, and every problem found on the way flows back into it as a guardrail.
 
-Status: first draft (v0.1.0, not tagged, not published). The maintainer's pipeline from linked-workspace (ADR-016 of that project), generalised, with the lessons of the lw-chg-003 batch built in.
+Status: first release, v0.1.0. The pipeline of [linked-workspace](https://github.com/mess-systems/linked-workspace) (its ADR-016), generalised, with the lessons of one real batch of that project built in.
 
 ## The flow
 
@@ -54,7 +54,7 @@ bun add -d eslint typescript@~6.0.0 typescript-eslint @types/bun
 bun run check:all
 ```
 
-`copier copy` takes the latest Git tag of the template. Then turn on "Require review from Code Owners" for the default branch and create the labels listed in the generated `docs/pipeline/README.md`. The `gh:` shortcut works for a public repository; a private one needs Git access for the person who runs Copier.
+`copier copy` takes the latest Git tag of the template. Then turn on "Require review from Code Owners" for the default branch and create the labels listed in the generated `docs/pipeline/README.md`. The `gh:` shortcut reads the public repository.
 
 ## Pull updates into a project
 
@@ -108,7 +108,7 @@ app-factory/
 
 Practices and tools this repository builds on. Each link was opened on 2026-12-05 (Moscow time).
 
-- Blameless postmortems and action items: Google SRE book, "Postmortem Culture: Learning from Failure" https://sre.google/sre-book/postmortem-culture/ ; Beyer, Lunney, Lueder, "Postmortem Action Items: Plan the Work and Work the Plan" https://research.google/pubs/postmortem-action-items-plan-the-work-and-work-the-plan/ . The ladder of guardrails and the burndown cadence of this repository are our own construction, as recorded in techstack's note; the sources fix no cadence.
+- Blameless postmortems and action items: Google SRE book, "Postmortem Culture: Learning from Failure" https://sre.google/sre-book/postmortem-culture/ ; Beyer, Lunney, Lueder, "Postmortem Action Items: Plan the Work and Work the Plan" https://research.google/pubs/postmortem-action-items-plan-the-work-and-work-the-plan/ . The ladder of guardrails and the burndown cadence of this repository are our own construction on top of these practices; the sources fix no cadence.
 - Golden path: Spotify Engineering, "How We Use Golden Paths to Solve Fragmentation in Our Software Ecosystem" https://engineering.atspotify.com/2020/08/how-we-use-golden-paths-to-solve-fragmentation-in-our-software-ecosystem/ ; CNCF Platforms White Paper https://tag-app-delivery.cncf.io/whitepapers/platforms/
 - Copier (template and update): https://copier.readthedocs.io/en/stable/updating/ and https://copier.readthedocs.io/en/stable/configuring/ ; cruft (update for Cookiecutter templates) https://cruft.github.io/cruft/ ; GitHub template repositories https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template ; Backstage Software Templates https://backstage.io/docs/features/software-templates/ . Comparison: [docs/propagation.md](docs/propagation.md).
 - Renovate: self-hosting https://docs.renovatebot.com/getting-started/running/ , shareable presets https://docs.renovatebot.com/config-presets/ , the Copier manager https://docs.renovatebot.com/modules/manager/copier/
@@ -120,4 +120,4 @@ Practices and tools this repository builds on. Each link was opened on 2026-12-0
 
 ## Licence
 
-Not chosen yet; the maintainer decides before the repository is published (see the open questions in the notes). Generated projects choose their own.
+The software (the checks package, the reusable workflow, the scripts and every file of `template/` that Copier copies into a project) is under [AGPL-3.0-only](LICENSE). Documentation, ADRs and the lessons log are under [CC BY 4.0](LICENSE-docs). See [NOTICE](NOTICE). Contributions need a [Developer Certificate of Origin](CONTRIBUTING.md) sign-off.

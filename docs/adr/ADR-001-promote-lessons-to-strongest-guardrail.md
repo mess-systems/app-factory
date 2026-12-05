@@ -2,7 +2,7 @@
 status: "accepted"
 date: 2026-12-05
 decision-makers: maintainer
-consulted: techstack (research note on practices)
+consulted: public sources listed in docs/sources.md
 informed: contributors
 ---
 
@@ -54,4 +54,4 @@ Rules of the log (`LESSONS.md`):
 
 ## More Information
 
-Background and sources: [docs/sources.md](../sources.md). The ladder and the cadence are our construction on top of the Google practice of action items and burndown, as noted by techstack.
+Background and sources: [docs/sources.md](../sources.md). The ladder and the cadence are our construction on top of the Google practice of action items and burndown.
