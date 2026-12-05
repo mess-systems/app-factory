@@ -4,6 +4,10 @@
 # The temporary directory is deleted at the end; nothing leaves the machine.
 set -euo pipefail
 
+# On pull request runs GitHub sets GITHUB_BASE_REF, which makes the generated projects look for origin/<base> that the
+# temporary repositories do not have. The test projects are not pull requests.
+unset GITHUB_BASE_REF
+
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
