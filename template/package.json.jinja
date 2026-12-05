@@ -1,0 +1,20 @@
+{
+  "name": "{{ project_slug }}",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:forbidden": "bun tools/pipeline-checks/bin/pipeline-checks.ts forbidden",
+    "check:lockfile": "bun tools/pipeline-checks/bin/pipeline-checks.ts lockfile",
+    "check:acceptance": "bun tools/pipeline-checks/bin/pipeline-checks.ts acceptance",
+    "check:plan": "bun tools/pipeline-checks/bin/pipeline-checks.ts plan",
+    "check:skills": "bun tools/pipeline-checks/bin/pipeline-checks.ts skills",
+    "check:thresholds": "bun tools/pipeline-checks/bin/pipeline-checks.ts thresholds",
+    "check:all": "bun tools/pipeline-checks/bin/pipeline-checks.ts all",
+    "plan:next": "bun tools/pipeline-checks/bin/pipeline-checks.ts plan --write",
+    "release:notes": "bun tools/pipeline-checks/bin/pipeline-checks.ts release-notes",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "verify": "bun run typecheck && bun run lint && bun run test"
+  }
+}

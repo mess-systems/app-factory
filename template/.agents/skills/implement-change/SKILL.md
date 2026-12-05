@@ -1,0 +1,83 @@
+---
+name: implement-change
+description: Implements one approved OpenSpec change from an issue. Use when a task says "take issue #N", "implement chg-...", or "pick the next item", and when starting any feature work that has an issue. Covers the gate in docs/plan/NEXT.md, the reading order, branch, commits, acceptance-scenario tests, checks, long runs, threshold changes, the pull request template and the final report. Not for adding a dependency (use add-dependency).
+---
+
+# Implement a change
+
+Input: an issue number (or a change name). Nothing else is needed; the repository carries the context.
+
+## 1. Preflight
+
+1. If `AGENTS.local.md` exists, read it (private machine notes; never copy values from it into the repository).
+2. `git fetch origin`, then branch from the fresh tip: `git switch -c <type>/<change-name> origin/main`.
+   - Never base work on a diverged or unmerged feature branch.
+   - Leave untracked reports and artifacts alone. Do not delete files you did not create. Never use `reset --hard` or `checkout --` to discard work.
+3. Open `docs/plan/NEXT.md`.
+4. Make your todo list from `tasks.md`, one entry per item. Keep it current (see step 5).
+
+## 2. Gate (stop when it fails)
+
+Start coding only when the change is listed under **Ready to implement** and the issue number is in its `proposal.md` Traceability.
+
+If it is under **Blocked**, stop and report the blockers exactly as `NEXT.md` prints them. Do not fix a blocker yourself:
+
+- Never change an approval status: OpenSpec `proposed` to `approved`, requirement status, design "ready" flags. The maintainer says yes in chat or by merging; only then is it recorded.
+- Never edit `docs/plan/NEXT.md` by hand. Run `bun run plan:next`.
+
+## 3. Read, in this order
+
+1. The issue.
+2. `openspec/changes/<name>/`: `proposal.md`, `design.md`, `tasks.md`, delta specs under `specs/`. Note the acceptance scenarios (`#### Scenario: AC-n ...`). They are the acceptance criteria and the structure of your report. Open questions in `design.md` are not decisions: list them as limitations.
+3. The requirement ids it names. Reference them by id; do not restate their text.
+4. `docs/adr/` for decisions that already apply. Do not reopen accepted decisions.
+
+## 4. Work
+
+- Do the tasks of `tasks.md` in order. One commit per task item. Commit style `feat(...)`, `fix(...)`, `test(...)`, `docs(...)`, `chore(...)`, in English, body names the item or `Refs #N`.
+- Never rewrite history that was pushed (no amend, rebase or force-push).
+- Change only the paths the change names. Shared files (CI, lockfiles, scripts, `pipeline/`) are out of scope unless the task names them. If a check can only pass by editing out-of-scope files, stop and report.
+- Decisions the spec does not cover go into the pull request as open questions or, when lasting, into an ADR proposal. Do not invent behavior that a scenario does not state.
+- No new dependency without the `add-dependency` skill.
+- Every acceptance scenario `AC-n` gets a test whose title starts with `[<change-name>/AC-n]`. A scenario that cannot be automated is listed as manual only in the report. Run `bun run check:acceptance` to validate the ids.
+- Test data is English. Examples use documentation values only: `example.com`, and the address ranges 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24 (RFC 5737, TEST-NET-1, TEST-NET-2, TEST-NET-3). Never use real hosts or private ranges such as 10.x or 192.168.x, even in unit tests of network code.
+- Initialise before use. Declare every `let` and `const` above the first function call that can read it, and never call setup code (resize, render, mount) before the state it reads exists. The lint rule `no-use-before-define` and `tsc --noEmit` catch this; run them after each item, not at the end.
+
+## 5. Check after every item, and keep the todo list current
+
+Before the next item:
+
+```bash
+bun run verify        # the project's own build, type check, lint and unit tests
+```
+
+Run end-to-end tests too when the project has them.
+
+- Mark an item in progress when you start it and completed right after its commit and green checks. The list must match your report table when you finish. A stale list hides where the run really stands.
+- Never pipe a long command into `tail` or `head`: the output you need is the part that gets cut. Write the full log to a file and read the file:
+
+  ```bash
+  bun tools/pipeline-checks/bin/pipeline-checks.ts logged e2e -- bun run test:e2e
+  ```
+
+  It prints a short tail, the exit code and the path of the full log in `.pipeline-logs/` (gitignored).
+- A failing existing test is fixed at its cause. Never weaken, skip or delete it. A failure you cannot explain or fix is `blocked` in the report, not hidden.
+
+Before the pull request also run `bun run check:all`.
+
+## 6. Thresholds
+
+A number that a test compares against (a sharpness ratio, a size budget, a timing limit) carries the marker `// @threshold min` or `// @threshold max`.
+
+- Never move a threshold to turn a red run green. Find why the value is off.
+- A threshold changes only in its own commit, after a green run, with the trailer `Threshold-Evidence: <run or log reference and the measured value>`. Weakening a check needs `Threshold-Weakening: <reason>` as well. `bun run check:thresholds` enforces both, and CODEOWNERS adds a human review.
+- A starting value from the spec stays as written until the first green run. Then calibrate in one separate commit and record the value in the report.
+
+## 7. Close out
+
+1. Tick finished items in `tasks.md`.
+2. Do not change the change's own `Status` line. If it should move to `in-progress` or `done`, say so in the pull request.
+3. Fill in the pull request body from [`.github/pull_request_template.md`](../../../.github/pull_request_template.md), completely: ids, the command that starts the review stand, steps and expected result for every `AC-n`, deviations with the reason, known limitations. Leave the scenario checkboxes unticked. Ask for one type label and the milestone in the report; do not create labels.
+4. Write the report with [references/report-template.md](references/report-template.md) to `AGENT-REPORT-<change>.md` (gitignored) and check it: `bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-<change>.md`.
+5. Push and open the pull request only when the task asks. Normal push, no force. Never merge: the maintainer's merge is the acceptance.
+6. When something went wrong during the run, finish with the `batch-retro` skill.

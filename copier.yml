@@ -1,0 +1,102 @@
+# Copier template configuration. Settings with a leading underscore configure Copier itself.
+# Docs: https://copier.readthedocs.io/en/stable/configuring/
+_min_copier_version: "9.3.0"
+
+# The template files live in template/, so the factory repository can have its own README, ADRs and tests.
+_subdirectory: template
+
+# .claude/skills/<name> are symlinks and must stay symlinks.
+_preserve_symlinks: true
+
+# Replaces the defaults, so the default entries are repeated here.
+_exclude:
+  - "copier.yaml"
+  - "copier.yml"
+  - "~*"
+  - "*.py[co]"
+  - "__pycache__"
+  - ".git"
+  - ".DS_Store"
+  - ".svn"
+  - "node_modules"
+  # Tests of the checks stay in the factory. A project receives the checks, not their tests.
+  - "/tools/pipeline-checks/src/*.test.ts"
+  - |
+    {% if not has_ui %}
+    /.agents/skills/visual-check-against-design
+    /.agents/skills/e2e-browser-testing
+    /.claude/skills/visual-check-against-design
+    /.claude/skills/e2e-browser-testing
+    {% endif %}
+
+# Files that belong to the project after the first copy. Updates never overwrite them.
+_skip_if_exists:
+  - /pipeline/forbidden.json
+  - /package.json
+  - /tsconfig.json
+  - /src/index.ts
+  - /src/index.test.ts
+  - /eslint.config.mjs
+  - /.gitignore
+  - /.bun-version
+  - /docs/plan/NEXT.md
+  - /docs/adr/README.md
+  - /openspec/README.md
+
+_message_after_copy: |
+  Project "{{ project_name }}" created in {{ _copier_conf.dst_path }}.
+
+  Next:
+    1. git init && git add -A && git commit -s -m "chore: start from app-factory"
+    2. bun add -d eslint typescript@~6.0.0 typescript-eslint @types/bun   (public registry, see .agents/skills/add-dependency;
+       typescript-eslint 8.74.0 declares support for TypeScript below 6.1, so stay on 6.0 until it supports 7)
+    3. bun run check:all
+    4. Turn on "Require review from Code Owners" for the default branch, and create the labels
+       listed in docs/pipeline/README.md.
+  Later: `copier update` in a clean working tree brings in factory changes.
+
+project_name:
+  type: str
+  help: Project name, as shown in AGENTS.md
+
+project_slug:
+  type: str
+  help: Package name (lowercase, digits, hyphens)
+  default: "{{ project_name | lower | replace(' ', '-') }}"
+  validator: "{% if not (project_slug | regex_search('^[a-z0-9]+(-[a-z0-9]+)*$')) %}Use lowercase letters, digits and single hyphens{% endif %}"
+
+org:
+  type: str
+  help: GitHub organisation or user that owns the project
+  default: mess-systems
+
+factory_repo:
+  type: str
+  help: GitHub repository of the factory, owner/name (used for reusable workflows and Renovate presets)
+  default: mess-systems/app-factory
+
+requirements_repo:
+  type: str
+  help: Repository that holds the requirements, owner/name. Leave empty to keep them in docs/requirements/
+  default: ""
+
+id_prefix:
+  type: str
+  help: Prefix of requirement ids, for example APP gives APP-FR-EDT-001
+  default: APP
+  validator: "{% if not (id_prefix | regex_search('^[A-Z][A-Z0-9]*$')) %}Use capital letters and digits{% endif %}"
+
+has_ui:
+  type: bool
+  help: Does the project have a user interface (browser end-to-end tests, design checks)?
+  default: true
+
+require_dco:
+  type: bool
+  help: Require a Developer Certificate of Origin sign-off on commits?
+  default: true
+
+maintainer_handle:
+  type: str
+  help: GitHub user or team that owns the guard files in CODEOWNERS, for example @your-org/maintainers
+  validator: "{% if not (maintainer_handle | regex_search('^@[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$')) %}Start with @, for example @your-org/maintainers{% endif %}"

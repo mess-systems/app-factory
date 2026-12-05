@@ -1,0 +1,13 @@
+{
+  "name": "app-factory",
+  "private": true,
+  "type": "module",
+  "workspaces": ["template/tools/pipeline-checks"],
+  "scripts": {
+    "test": "cd template/tools/pipeline-checks && bun test",
+    "check:factory": "bun scripts/check-factory.ts",
+    "test:factory": "bun test scripts",
+    "test:template": "bash scripts/test-template.sh",
+    "check": "bun run test && bun run test:factory && bun run check:factory && bun run test:template"
+  }
+}

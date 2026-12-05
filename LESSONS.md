@@ -1,0 +1,179 @@
+# Lessons log
+
+Every problem found while building a project with the pipeline ends up here, together with the guardrail that now prevents it. The log is the memory of the factory; the guardrails do the work.
+
+Rule (ADR-001): a lesson is promoted to the strongest guardrail that is possible.
+
+| Level | Guardrail | Example |
+|---|---|---|
+| 1 | Automated check: fails the build or the commit range | a rule in `template/tools/pipeline-checks`, a lint rule, a CI step |
+| 2 | Template or skill rule: a procedure or a template field that cannot be skipped | a section of a skill, a field of the pull request template, a line of the prompt template |
+| 3 | One line in the `AGENTS.md` template | needed in nearly every task, short |
+| none | Nothing | one-off; the entry says so and why |
+
+A lesson at level 2 or 3 states "Why not higher". A lesson without an action item (a verb, a narrow scope, a done criterion, a priority, an owner) is a draft and stays `open`.
+
+## How to add a lesson
+
+1. Run the `batch-retro` skill in the project. Generic lessons come here; project-specific ones stay in the project.
+2. Add an entry below with the fields shown in any entry. Copy the newest one.
+3. Make the guardrail in the same pull request, with a failing test or fixture first. The entry's `Proof` says which test or fixture shows the guardrail catches the problem.
+4. Run `bun run check:factory`. It validates the entries, checks that every `Promoted to` path exists, and prints the burndown of open lessons.
+5. Release a new tag. Projects take it with `copier update`.
+
+Burndown: `bun run check:factory` lists open lessons by priority and age. Review it at every retro and at least once a month (the interval is a choice of this repository; the sources on postmortem action items give no fixed number). An open lesson that nobody will do is closed as `obsolete` with a reason.
+
+## Index
+
+| Id | Title | Level | Status |
+|---|---|---|---|
+| L-001 | Use before initialisation in setup code | 1 | promoted |
+| L-002 | Headless Chromium and device pixel ratio | 2 | promoted |
+| L-003 | A threshold moved to turn a red run green | 1 | promoted |
+| L-004 | Non-English text in test fixtures | 1 | promoted |
+| L-005 | The coding agent does not keep its todo list current | 2 | promoted |
+| L-006 | A pipe into tail hides the output of a long run | 1 | promoted |
+| L-007 | Test hook timeouts | 2 | promoted |
+| L-008 | Lockfile rewritten with mirror URLs | 1 | promoted |
+| L-009 | Private addresses in tests | 1 | promoted |
+
+## Entries
+
+## L-001 Use before initialisation in setup code
+
+- Origin: project=linked-workspace; batch=lw-chg-003; date=2026-12-05
+- Problem: A resize function ran during mount and read the minimap element before it was initialised, which broke mounting. In the same batch a variable used by a new per-frame check was read above its declaration (TypeScript error TS2448).
+- Cost: red builds in the middle of a long run, found late.
+- Action: Add the lint rule `no-use-before-define` (with `variables: true`) to the starter lint config and run it in CI.
+- Scope: `template/tools/pipeline-checks/eslint/pipeline-rules.mjs`, the starter `eslint.config.mjs`, the reusable CI lint step.
+- Done when: the rule fails on a fixture that has the shape of the real bug (a function that reads a later `let`), and the generated project's CI runs lint.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/eslint/pipeline-rules.mjs; template/eslint.config.mjs; .github/workflows/reusable-ci.yml; template/.agents/skills/implement-change/SKILL.md
+- Proof: scripts/test-template.sh, case "use before define" (the fixture fails lint with the rule and passes after the fix)
+- Status: promoted
+
+## L-002 Headless Chromium and device pixel ratio
+
+- Origin: project=linked-workspace; batch=lw-chg-003; date=2026-12-05
+- Problem: In headless Chromium `devicePixelContentBoxSize` reported CSS pixels, and a `matchMedia` ratio watcher did not fire when the ratio was changed with a CDP override. Canvas backing-size tests failed for reasons that were about the test environment.
+- Cost: hours of debugging in the run; risk of "fixing" the app to fit the test.
+- Action: Write a skill section and a reference harness that state how to measure the ratio in tests and what to disclose when the app needs a test-only workaround.
+- Scope: `template/.agents/skills/e2e-browser-testing`.
+- Done when: the skill names the two environment facts, gives the backing-size formula `round(css * dpr)`, shows how to set the ratio per context and live, and tells the agent to flag test-only per-frame checks in the pull request.
+- Priority: P2
+- Owner: maintainer
+- Level: 2
+- Why not higher: the facts describe a test environment and change with browser versions; a check cannot know the right measurement. The harness file makes the correct way the easy way.
+- Promoted to: template/.agents/skills/e2e-browser-testing/SKILL.md; template/.agents/skills/e2e-browser-testing/references/dpr-harness.ts
+- Proof: reviewed against the lw-chg-003 run; the skill passes `check:skills`
+- Status: promoted
+
+## L-003 A threshold moved to turn a red run green
+
+- Origin: project=linked-workspace; batch=lw-chg-003; date=2026-12-05
+- Problem: A sharpness test was red at device pixel ratio 2 (measured 117.5, needed 222.9) and the code next to it carried a "calibrated on" comment. The agent could have changed the number until the run turned green. The agreed rule was to calibrate after the first green run.
+- Cost: a weakened check would have hidden a real defect (a canvas drawn at CSS size and stretched).
+- Action: Add a check that fails a commit range when a marked threshold changes without evidence, mixed with other work, or in the weakening direction without a stated reason.
+- Scope: `template/tools/pipeline-checks/src/thresholds.ts`, CODEOWNERS entries for threshold files, the pull request template.
+- Done when: the check fails for each of the three violations in a temporary repository and passes for an isolated change with `Threshold-Evidence:` (and `Threshold-Weakening:` when weakening).
+- Priority: P0
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/thresholds.ts; template/.github/CODEOWNERS.jinja; template/.github/pull_request_template.md; template/.agents/skills/implement-change/SKILL.md
+- Proof: template/tools/pipeline-checks/src/thresholds.test.ts
+- Status: promoted
+
+## L-004 Non-English text in test fixtures
+
+- Origin: project=linked-workspace; batch=lw-chg-003; date=2026-12-05
+- Problem: Test fixtures held Cyrillic node titles although the repository language is English. Localised text is allowed only in catalogs.
+- Cost: a rule violation that is easy to miss in review and was found by reading a debug run.
+- Action: Add a forbidden-content rule for non-English scripts outside configured localisation paths.
+- Scope: `template/tools/pipeline-checks/src/forbidden.ts` (rule `non-english-text`), `pipeline/forbidden.json` (`language.allowPaths`).
+- Done when: the rule flags Cyrillic and CJK in a source file, and passes the same text under an allowed localisation path.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/forbidden.ts; template/pipeline/forbidden.json
+- Proof: template/tools/pipeline-checks/src/forbidden.test.ts, test "non-English text is flagged outside localisation paths"
+- Status: promoted
+
+## L-005 The coding agent does not keep its todo list current
+
+- Origin: project=linked-workspace; batch=lw-chg-003; date=2026-12-05
+- Problem: The agent's checklist stayed at 0 of 6 with the first item spinning while the agent worked on later items.
+- Cost: the maintainer could not tell where the run stood and suspected a hang.
+- Action: Put the todo discipline into the prompt template and the implement-change skill, and add a form check of the final report table.
+- Scope: `template/docs/pipeline/prompts/agent-prompt.md`, `implement-change` skill, `template/tools/pipeline-checks/src/report.ts`.
+- Done when: the prompt template and the skill say when to mark items, and `pipeline-checks report` fails a report whose items lack a valid status or reason.
+- Priority: P2
+- Owner: maintainer
+- Level: 2
+- Why not higher: the agent's live todo list is not visible to CI. The report check covers the end state, not the live list.
+- Promoted to: template/docs/pipeline/prompts/agent-prompt.md; template/.agents/skills/implement-change/SKILL.md; template/tools/pipeline-checks/src/report.ts
+- Proof: template/tools/pipeline-checks/src/report.test.ts
+- Status: promoted
+
+## L-006 A pipe into tail hides the output of a long run
+
+- Origin: project=linked-workspace; batch=lw-chg-003; date=2026-12-05
+- Problem: A long end-to-end run was started as `... | tail -8`. Nothing was visible until the run finished, and a hang looked the same as progress.
+- Cost: wasted waiting and a wrong diagnosis of a stuck run.
+- Action: Add a wrapper that saves the full log and prints a short tail, a rule against pipes into tail or head in committed automation, and the same rule in the skill and prompt template.
+- Scope: `template/tools/pipeline-checks/src/logged.ts`, forbidden rule `pipe-to-tail`, `implement-change` skill, prompt template, reusable CI e2e step.
+- Done when: the wrapper returns the command's exit code, keeps the whole log and prints the tail; the rule flags a `| tail` in `package.json`, workflows and prompts.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Why not higher: commands an agent types in its own shell are not visible to CI. The check covers committed automation; the wrapper and the skill rule cover the agent's habit.
+- Promoted to: template/tools/pipeline-checks/src/logged.ts; template/tools/pipeline-checks/src/forbidden.ts; template/.agents/skills/implement-change/SKILL.md; template/docs/pipeline/prompts/agent-prompt.md; .github/workflows/reusable-ci.yml
+- Proof: template/tools/pipeline-checks/src/logged.test.ts; template/tools/pipeline-checks/src/forbidden.test.ts, test "pipe into tail is flagged only in automation paths"
+- Status: promoted
+
+## L-007 Test hook timeouts
+
+- Origin: project=linked-workspace; batch=lw-chg-003; date=2026-12-05
+- Problem: Several end-to-end tests failed with a 30 second timeout waiting for the test hook global. The cause was not the timeout.
+- Cost: long debugging, server and test-runner restarts.
+- Action: Give a readiness signal pattern and a failure message pattern for hook waits, and list the usual causes.
+- Scope: `template/.agents/skills/e2e-browser-testing`, section "Test hooks and readiness".
+- Done when: the skill defines one readiness signal, shows a wait helper that reports the hook state on failure, requires failing on page errors, and requires a production-bundle guard for the hook name.
+- Priority: P2
+- Owner: maintainer
+- Level: 2
+- Why not higher: the causes vary (crash during mount, build without the flag, stale server on the port); the guidance makes the cause visible, a check cannot remove it.
+- Promoted to: template/.agents/skills/e2e-browser-testing/SKILL.md
+- Proof: the skill passes `check:skills`; the page-error rule would have shown the use-before-init error behind the timeouts (see L-001)
+- Status: promoted
+
+## L-008 Lockfile rewritten with mirror URLs
+
+- Origin: project=linked-workspace; batch=visual-components-c; date=2026-12-05
+- Problem: The lockfile was mangled by an install through an internal package registry mirror; it held mirror URLs and had to be repaired by hand. Machines can default to a mirror. (Found while testing the template: with Bun 1.4.4 an install from the default registry writes an empty tarball URL, so the check accepts an empty URL and rejects every other host.)
+- Cost: manual repair, risk of leaking internal hostnames in a public lockfile.
+- Action: Check the lockfile for hosts other than the public registry, tarball paths that do not match the package, missing integrity, and artifact drift against the base; document the public-registry install command.
+- Scope: `template/tools/pipeline-checks/src/lockfile.ts`, `add-dependency` skill, reusable CI (runs before install).
+- Done when: the check fails on a foreign host, a mismatching tarball, a missing integrity and a changed integrity for an unchanged version.
+- Priority: P0
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/lockfile.ts; template/.agents/skills/add-dependency/SKILL.md; .github/workflows/reusable-ci.yml
+- Proof: template/tools/pipeline-checks/src/lockfile.test.ts
+- Status: promoted
+
+## L-009 Private addresses in tests
+
+- Origin: project=linked-workspace; batch=visual-components-c; date=2026-12-05
+- Problem: Unit tests for network-range code used private IPv4 ranges as fixtures, and the forbidden-content check correctly flagged them. The fix was to use documentation ranges, not to weaken the check.
+- Cost: red CI after the work was done.
+- Action: Keep the private-address rule strict, tell agents up front which ranges to use, and make the hint of the rule name them.
+- Scope: forbidden rule `private-ipv4` (with its hint), `implement-change` skill, prompt template.
+- Done when: the rule flags RFC 1918 and carrier-grade NAT addresses and passes 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24 (RFC 5737).
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/forbidden.ts; template/.agents/skills/implement-change/SKILL.md; template/docs/pipeline/prompts/agent-prompt.md
+- Proof: template/tools/pipeline-checks/src/forbidden.test.ts, test "private IPv4 is found, documentation ranges are not"
+- Status: promoted

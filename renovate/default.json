@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Org preset for projects made from app-factory. Use: \"extends\": [\"github>OWNER/app-factory//renovate/default\"]. Run Renovate self-hosted (open source CLI). Split into a repository named renovate-config later (docs/propagation.md).",
+  "extends": ["config:recommended"],
+  "labels": ["chore", "dependencies"],
+  "packageRules": [
+    {
+      "description": "The factory template: one pull request that runs copier update",
+      "matchManagers": ["copier"],
+      "groupName": "app-factory template",
+      "commitMessagePrefix": "chore(factory):",
+      "labels": ["chore", "dependencies", "factory"]
+    },
+    {
+      "description": "Reusable workflows of the factory move with the template, in the same group",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["/app-factory/"],
+      "groupName": "app-factory template",
+      "commitMessagePrefix": "chore(factory):"
+    }
+  ]
+}

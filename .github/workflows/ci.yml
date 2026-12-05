@@ -1,0 +1,29 @@
+name: Factory CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  factory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: 'template/.bun-version'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install copier
+      - name: Unit tests of the checks
+        run: bun run test
+      - name: Tests of the factory scripts
+        run: bun run test:factory
+      - name: Lessons log and version consistency
+        run: bun run check:factory
+      - name: Render the template and run the generated project's checks
+        run: bun run test:template

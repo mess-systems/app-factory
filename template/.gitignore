@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+.env
+.idea/
+test-results/
+.pipeline-logs/
+
+# Per-developer agent notes: copy AGENTS.local.example.md, never commit the copy
+AGENTS.local.md
+CLAUDE.local.md
+
+# Agent run reports are for the maintainer, not for git
+AGENT-REPORT-*.md
