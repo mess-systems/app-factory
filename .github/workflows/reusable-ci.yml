@@ -59,9 +59,10 @@ jobs:
         if: ${{ inputs.run-build }}
         run: bun run build
 
+      # Through the logged runner: a test run that leaves a process behind (for example a server) fails.
       - name: Test
         if: ${{ inputs.run-test }}
-        run: bun run test
+        run: bun tools/pipeline-checks/bin/pipeline-checks.ts logged test -- bun run test
 
       - name: End-to-end tests
         if: ${{ inputs.run-e2e }}
