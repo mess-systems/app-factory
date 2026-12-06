@@ -95,6 +95,20 @@ b.cleanup();
 TS
 expect_pass "L-011 two runs get different state directories" bun "$tmp/state-check.ts"
 
+# L-012: a test run must not leave changes in the working tree
+mkdir -p docs/screenshots artifacts
+echo "v1" > docs/screenshots/shot.txt
+printf 'artifacts/\n' >> .gitignore
+git add -A && "${g[@]}" commit -q -m "test: tracked screenshot"
+expect_pass "L-012 a clean tree passes, an ignored output folder is fine" bash -c 'echo run > artifacts/out.txt && bun run check:clean-tree'
+echo "v2" > docs/screenshots/shot.txt
+expect_fail "L-012 a rewritten tracked screenshot is flagged" bun run check:clean-tree
+git checkout -q -- docs/screenshots/shot.txt
+echo "new" > docs/screenshots/other.txt
+expect_fail "L-012 a new unignored file is flagged" bun run check:clean-tree
+rm docs/screenshots/other.txt
+git reset -q --hard HEAD~1 && rm -rf artifacts docs/screenshots
+
 # L-003: threshold changes in a commit range
 cat > src/sharp.thresholds.ts <<'TS'
 export const MIN_RATIO = 0.5; // @threshold min
