@@ -11,6 +11,7 @@
  *   pipeline-checks report AGENT-REPORT-<change>.md
  *   pipeline-checks release-notes --milestone v0.2.0 [--repo owner/name] [--out file] [--input prs.json]
  *   pipeline-checks logged <name> [--tail N] -- <command...>
+ *   pipeline-checks clean-tree      # after the tests: fails when they changed tracked files or left new unignored files
  *   pipeline-checks all            # what CI runs: forbidden, lockfile, acceptance, plan --check, skills, thresholds
  *
  * The project root is the current directory (PIPELINE_ROOT overrides it).
@@ -22,6 +23,7 @@ import { runAcceptance } from '../src/acceptance.ts';
 import { formatFindings, loadConfig, runForbidden } from '../src/forbidden.ts';
 import { checkLockfile, PUBLIC_REGISTRY } from '../src/lockfile.ts';
 import { runLogged } from '../src/logged.ts';
+import { runCleanTree } from '../src/clean-tree.ts';
 import { runPlan } from '../src/plan-next.ts';
 import { renderReleaseNotes, type PullRequest } from '../src/release-notes.ts';
 import { runReport } from '../src/report.ts';
@@ -96,6 +98,8 @@ async function main(): Promise<number> {
       return lockfile() ? 0 : 1;
     case 'acceptance':
       return report('acceptance', runAcceptance(root)) ? 0 : 1;
+    case 'clean-tree':
+      return report('clean-tree', runCleanTree(root)) ? 0 : 1;
     case 'plan':
       return report('plan', runPlan(root, args.includes('--write'))) ? 0 : 1;
     case 'thresholds':
@@ -165,7 +169,7 @@ async function main(): Promise<number> {
       return results.every(Boolean) ? 0 : 1;
     }
     default:
-      console.error('usage: pipeline-checks <forbidden|lockfile|acceptance|plan|thresholds|skills|report|release-notes|logged|all> [options]');
+      console.error('usage: pipeline-checks <forbidden|lockfile|acceptance|plan|thresholds|skills|report|release-notes|logged|clean-tree|all> [options]');
       return 2;
   }
 }
