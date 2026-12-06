@@ -6,7 +6,7 @@ Leave the scenario checkboxes unticked: they are for the reviewer. Merging this 
 
 ## Change
 
-- Issue: Refs #
+- Issue: Closes #
 - OpenSpec change: `chg-...`
 - Requirements: PREFIX-FR-... <!-- comma separated ids; release notes group pull requests by these -->
 - Design: none <!-- design ids or links, or "none" -->

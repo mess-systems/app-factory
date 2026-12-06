@@ -3,7 +3,7 @@ import { checkReport } from './report.ts';
 
 const base = `## Change
 
-- Issue: Refs #1
+- Issue: Closes #1
 
 ## How to verify
 

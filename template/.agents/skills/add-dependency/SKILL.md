@@ -17,9 +17,12 @@ Why this matters: `bun.lock` may be public. A private registry mirror, a wrong t
 
 ```bash
 BUN_CONFIG_REGISTRY=https://registry.npmjs.org NPM_CONFIG_USERCONFIG= bun add <package>@<exact-version>
+bun run lockfile:fill-urls
 ```
 
-Run it inside the workspace package that needs the dependency, so that package's `package.json` changes. Use an exact version unless the repository already uses a range for similar packages. Never edit `bun.lock` by hand. If a tool rewrote `bun.lock` with mirror URLs, restore it with `git restore bun.lock` and install again with the command above.
+Run the add inside the workspace package that needs the dependency, so that package's `package.json` changes, then run `lockfile:fill-urls` from the repository root. Use an exact version unless the repository already uses a range for similar packages. Never edit `bun.lock` by hand.
+
+Bun 1.4.4 writes an empty tarball URL to mean "the default registry" and, on the next `bun add`, rewrites existing URLs to empty as well. `lockfile:fill-urls` fills only empty slots with the canonical `https://registry.npmjs.org/...` URL; it does not change a URL that is already present or any integrity field. Projects that require explicit URLs (the strict lockfile check) need this step so `check:lockfile` stays green. If a tool rewrote `bun.lock` with mirror URLs, restore it with `git restore bun.lock` and install again with the commands above.
 
 ## Review the diff (stop rule)
 

@@ -128,7 +128,7 @@ git reset -q --hard base && git tag -d base >/dev/null
 cat > AGENT-REPORT-demo.md <<'MD'
 ## Change
 
-- Issue: Refs #1
+- Issue: Closes #1
 
 ## How to verify
 
