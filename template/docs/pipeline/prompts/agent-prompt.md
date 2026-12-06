@@ -40,4 +40,4 @@ Install only from the public registry, as in the `add-dependency` skill. `bun.lo
 
 Run `bun run check:all` before you finish. One commit per logical step. Do not push. Do not merge.
 
-Write the report from `.agents/skills/implement-change/references/report-template.md` to `AGENT-REPORT-<change-name>.md` at the repository root (gitignored, not committed), then run `bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-<change-name>.md`. The How to verify command for the maintainer is `bun run preview`. Leave the scenario checkboxes unticked.
+Write the report from `.agents/skills/implement-change/references/report-template.md` to `AGENT-REPORT-<change-name>.md` at the repository root (gitignored, not committed), fill its Friction log (every detour: what broke, time lost, cause, the guardrail that would prevent it, or "none"; no raw logs), then run `bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-<change-name>.md`. The How to verify command for the maintainer is `bun run preview`. Leave the scenario checkboxes unticked.

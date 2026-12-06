@@ -62,6 +62,13 @@ Tick only commands you ran and that were green.
 
 <!-- "none", or each changed threshold with its Threshold-Evidence commit. A threshold change is its own commit. -->
 
+## Friction log
+
+<!-- Every detour of the run: what broke, time lost, cause, and the guardrail that would have prevented it. "none" if the run had no detours. Describe, do not paste: raw agent logs are not stored or published. -->
+
+| Detour (what broke) | Time lost | Cause | Guardrail that would prevent it |
+|---|---|---|---|
+
 ## Implementation items
 
 <!-- For runs with several commits. done = acceptance met and checks green; otherwise partial or blocked, with the reason in Notes. -->
