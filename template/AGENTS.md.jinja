@@ -62,6 +62,7 @@ Rules for agents:
 - The pull request body follows [`.github/pull_request_template.md`](.github/pull_request_template.md), and your final report is that same body. Leave the scenario checkboxes unticked.
 - The maintainer starts the review stand with `bun run preview`, walks through the scenarios and merges. **Merging the pull request is the acceptance.**
 - Every pull request carries one type label (`feature`, `fix`, `docs`, `ci`, `chore`; `breaking` or `skip-release-notes` when they apply), the milestone, and requirement ids in the body. Do not create labels or milestones yourself; ask.
+- Every pull request that implements a GitHub issue names it with `Closes #N` (not `Refs #N`).
 - Do not invent behavior that a scenario does not state. A gap is an open question in `design.md`.
 
 ## Skills and local notes

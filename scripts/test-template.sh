@@ -128,7 +128,7 @@ git reset -q --hard base && git tag -d base >/dev/null
 cat > AGENT-REPORT-demo.md <<'MD'
 ## Change
 
-- Issue: Refs #1
+- Issue: Closes #1
 
 ## How to verify
 
@@ -149,6 +149,10 @@ None.
 
 None.
 
+## Friction log
+
+none
+
 ## Implementation items
 
 | Item | Commit | Tests | Status | Notes |
@@ -158,6 +162,9 @@ MD
 expect_pass "L-005 a complete report passes" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
 sed -i 's/| done |/| going |/' AGENT-REPORT-demo.md
 expect_fail "L-005 a report with an invalid item status is flagged" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
+sed -i 's/| going |/| done |/' AGENT-REPORT-demo.md
+sed -i '/^## Friction log$/,/^none$/d' AGENT-REPORT-demo.md
+expect_fail "a report without a friction log is flagged" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
 rm AGENT-REPORT-demo.md
 
 # 4. Acceptance and plan on a sample change.

@@ -34,7 +34,7 @@ If it is under **Blocked**, stop and report the blockers exactly as `NEXT.md` pr
 
 ## 4. Work
 
-- Do the tasks of `tasks.md` in order. One commit per task item. Commit style `feat(...)`, `fix(...)`, `test(...)`, `docs(...)`, `chore(...)`, in English, body names the item or `Refs #N`.
+- Do the tasks of `tasks.md` in order. One commit per task item. Commit style `feat(...)`, `fix(...)`, `test(...)`, `docs(...)`, `chore(...)`, in English, body names the item or `Closes #N`.
 - Never rewrite history that was pushed (no amend, rebase or force-push).
 - Change only the paths the change names. Shared files (CI, lockfiles, scripts, `pipeline/`) are out of scope unless the task names them. If a check can only pass by editing out-of-scope files, stop and report.
 - Decisions the spec does not cover go into the pull request as open questions or, when lasting, into an ADR proposal. Do not invent behavior that a scenario does not state.
@@ -78,6 +78,7 @@ A number that a test compares against (a sharpness ratio, a size budget, a timin
 1. Tick finished items in `tasks.md`.
 2. Do not change the change's own `Status` line. If it should move to `in-progress` or `done`, say so in the pull request.
 3. Fill in the pull request body from [`.github/pull_request_template.md`](../../../.github/pull_request_template.md), completely: ids, the command that starts the review stand, steps and expected result for every `AC-n`, deviations with the reason, known limitations. Leave the scenario checkboxes unticked. Ask for one type label and the milestone in the report; do not create labels.
-4. Write the report with [references/report-template.md](references/report-template.md) to `AGENT-REPORT-<change>.md` (gitignored) and check it: `bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-<change>.md`.
-5. Push and open the pull request only when the task asks. Normal push, no force. Never merge: the maintainer's merge is the acceptance.
-6. When something went wrong during the run, finish with the `batch-retro` skill.
+4. Fill the Friction log of the report: every detour of the run with what broke, the time lost, the cause and the guardrail that would have prevented it, or "none". Do not attach or paste raw agent logs.
+5. Write the report with [references/report-template.md](references/report-template.md) to `AGENT-REPORT-<change>.md` (gitignored) and check it: `bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-<change>.md`.
+6. Push and open the pull request only when the task asks. Normal push, no force. Title and body in English; link the issue with `Closes #N`. Never merge: the maintainer's merge is the acceptance.
+7. When something went wrong during the run, finish with the `batch-retro` skill.
