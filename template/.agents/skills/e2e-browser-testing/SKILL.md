@@ -1,6 +1,6 @@
 ---
 name: e2e-browser-testing
-description: Writes reliable browser end-to-end tests, especially for canvas rendering. Use when a task adds or changes Playwright or headless Chromium tests, test hooks, device pixel ratio (DPR) checks, canvas backing size, sharpness metrics, or when e2e tests time out waiting for the page. Covers hook readiness, DPR in headless Chromium, the backing size check, sharpness thresholds, and keeping hooks out of production.
+description: Writes reliable browser end-to-end tests, especially for canvas rendering. Use when a task adds or changes Playwright or headless Chromium tests, test hooks, device pixel ratio (DPR) checks, canvas backing size, sharpness metrics, or when e2e tests time out waiting for the page, or when a test starts a server or another process. Covers hook readiness, DPR in headless Chromium, the backing size check, sharpness thresholds, keeping hooks out of production, and stopping the servers a test starts.
 ---
 
 # Browser end-to-end tests
@@ -52,3 +52,15 @@ Variance of the Laplacian of a screenshot of the canvas element is a usable shar
 ## 5. Test data
 
 Fixtures are English and use documentation values only (`example.com`, RFC 5737 address ranges). `bun run check:forbidden` fails on Cyrillic or other scripts outside localisation paths and on private addresses.
+
+## 6. Servers and other processes started by a test
+
+A test that starts a server must stop all of it, also when the test fails.
+
+- Do not stop a server by killing the pid of the process you spawned. `bun run`, `npm start` and shell scripts are launchers: they can start the real server as a child. Killing the launcher ends the launcher and leaves the server running, and every run adds one more.
+- Spawn with `detached: true`: on Linux and macOS the child becomes the leader of a new process group ([Node.js child_process, option `detached`](https://nodejs.org/api/child_process.html#optionsdetached)). Stop it with a signal to the negative pid, which reaches every process of the group ([kill(2)](https://man7.org/linux/man-pages/man2/kill.2.html)). Send SIGTERM, wait for the group to disappear, then SIGKILL after a grace time.
+- Await the exit. A test that returns before the server is gone leaves a race with the next test and with the next run.
+- Read stdout and stderr for the whole life of the server. A pipe that nobody reads fills up and blocks the server.
+- Let the server pick its port (`PORT=0`) and report it through its output or a file in a temporary directory. A free port found beforehand can be taken before the server binds it.
+- Put the start and the stop in one helper that every test uses, and run the stop in `finally`. The reference `references/server-harness.ts` does this (`withServer`).
+- `bun tools/pipeline-checks/bin/pipeline-checks.ts logged <name> -- <command>` fails a run that leaves a process behind and kills it. CI runs the unit tests and the end-to-end tests through it. Locally, count before and after: a test run must not change the number of server processes.

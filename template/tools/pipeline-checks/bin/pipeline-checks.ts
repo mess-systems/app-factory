@@ -150,7 +150,7 @@ async function main(): Promise<number> {
       const tail = Number(opt('--tail') ?? 40);
       const r = runLogged(root, name, args.slice(dash + 1), tail);
       console.log(r.tail);
-      console.log(`logged: ${name} exit=${r.status} lines=${r.lines} log=${r.logPath}`);
+      console.log(`logged: ${name} exit=${r.status} lines=${r.lines} log=${r.logPath}${r.leaked.length > 0 ? ` leaked=${r.leaked.length}` : ''}`);
       return r.status;
     }
     case 'all': {

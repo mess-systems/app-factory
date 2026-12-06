@@ -36,6 +36,7 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 | L-007 | Test hook timeouts | 2 | promoted |
 | L-008 | Lockfile rewritten with mirror URLs | 1 | promoted |
 | L-009 | Private addresses in tests | 1 | promoted |
+| L-010 | A test stops the launcher and leaves the server running | 1 | promoted |
 
 ## Entries
 
@@ -176,4 +177,19 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 - Level: 1
 - Promoted to: template/tools/pipeline-checks/src/forbidden.ts; template/.agents/skills/implement-change/SKILL.md; template/docs/pipeline/prompts/agent-prompt.md
 - Proof: template/tools/pipeline-checks/src/forbidden.test.ts, test "private IPv4 is found, documentation ranges are not"
+- Status: promoted
+
+## L-010 A test stops the launcher and leaves the server running
+
+- Origin: project=linked-workspace; batch=lw-chg-012; date=2026-12-06
+- Problem: A shared test helper started the application server with `bun` and stopped it by killing the pid of the process it had spawned. That process was a launcher; the server was its child and kept running. Every test run left servers behind. The helper also slept a fixed time for readiness, looked for a free port before the server bound it, and left stdout and stderr unread.
+- Cost: leftover servers held ports and memory between runs and made later runs flaky. The leak was found by counting server processes after a run, not by any check.
+- Action: Make a run fail when it leaves a process behind, and document and ship the right way to start and stop a test server.
+- Scope: `template/tools/pipeline-checks/src/logged.ts` and `orphans.ts`, the reusable CI test step, the `e2e-browser-testing` skill (section 6) with `references/server-harness.ts`.
+- Done when: `logged` fails and kills a command that leaves a child process behind and keeps the exit code of a clean command; a generated project shows the same; the harness stops a launcher together with the server behind it, also when the test body throws, where killing the launcher pid does not.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/orphans.ts; template/tools/pipeline-checks/src/logged.ts; .github/workflows/reusable-ci.yml; template/.agents/skills/e2e-browser-testing/SKILL.md; template/.agents/skills/e2e-browser-testing/references/server-harness.ts; template/AGENTS.md.jinja
+- Proof: template/tools/pipeline-checks/src/logged.test.ts, test "a process that outlives the command fails the run and is killed"; scripts/server-harness.test.ts, tests "control: killing the launcher pid leaves the server running (the lesson)" and "the harness stops the launcher and the server behind it"; scripts/test-template.sh, case "L-010"
 - Status: promoted

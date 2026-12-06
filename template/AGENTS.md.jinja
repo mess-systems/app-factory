@@ -24,7 +24,7 @@ The checks live in `tools/pipeline-checks` and come from the factory. Do not edi
 - Commit with a Developer Certificate of Origin sign-off (`git commit -s`).
 {%- endif %}
 - A check that fails is fixed at its cause. Do not weaken, skip or delete a test to get green.
-- Do not pipe a long command into `tail` or `head`. Use `bun tools/pipeline-checks/bin/pipeline-checks.ts logged <name> -- <command>`; it saves the full log and prints a short tail.
+- Do not pipe a long command into `tail` or `head`. Use `bun tools/pipeline-checks/bin/pipeline-checks.ts logged <name> -- <command>`; it saves the full log, prints a short tail, and fails a run that leaves a server or other process behind.
 - A threshold that a test compares against carries `// @threshold min` or `// @threshold max`. It changes only in its own commit with a `Threshold-Evidence:` trailer, never to turn a red run green (skill `implement-change`, section Thresholds).
 
 ## Work intake

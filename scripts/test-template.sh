@@ -78,6 +78,12 @@ echo "$out" | grep -q "lines=100" || die "logged wrapper did not report 100 line
 test "$(wc -l < .pipeline-logs/demo.log)" -eq 100 || die "logged wrapper lost lines"
 ok "L-006 the logged wrapper keeps the whole log"
 
+# L-010: a command that leaves a process behind fails the logged run, and the process is killed
+expect_fail "L-010 a command that leaves a process behind fails the logged run" bun tools/pipeline-checks/bin/pipeline-checks.ts logged leak -- sh -c 'sleep 62 & echo started'
+grep -q "LEAKED" .pipeline-logs/leak.log || die "the log does not name the leaked process"
+pgrep -f '^sleep 62$' >/dev/null && die "the leaked process was not killed"
+expect_pass "L-010 a command that stops its children passes the logged run" bun tools/pipeline-checks/bin/pipeline-checks.ts logged clean -- sh -c 'sleep 0.1 & wait'
+
 # L-003: threshold changes in a commit range
 cat > src/sharp.thresholds.ts <<'TS'
 export const MIN_RATIO = 0.5; // @threshold min
