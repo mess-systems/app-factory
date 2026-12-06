@@ -6,7 +6,7 @@ Tested on a scratch copy of linked-workspace on 2026-12-05: `copier copy` onto a
 2. Run Copier with the project's real answers. Keep what the project has with `--skip`:
 
    ```bash
-   copier copy --vcs-ref v0.1.0 --overwrite \
+   copier copy --vcs-ref v0.2.0 --overwrite \
      --skip AGENTS.md --skip .github/workflows/ci.yml --skip .github/pull_request_template.md \
      gh:mess-systems/app-factory .
    ```

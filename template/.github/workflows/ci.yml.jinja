@@ -9,7 +9,7 @@ on:
 jobs:
   pipeline:
     # Pinned to a tag of the factory. Renovate raises it (see renovate.json). Pin by commit SHA for stricter supply chain control.
-    uses: {{ factory_repo }}/.github/workflows/reusable-ci.yml@v0.1.0
+    uses: {{ factory_repo }}/.github/workflows/reusable-ci.yml@v0.2.0
     with:
       run-build: true
       run-test: true
