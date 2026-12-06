@@ -84,6 +84,17 @@ grep -q "LEAKED" .pipeline-logs/leak.log || die "the log does not name the leake
 pgrep -f '^sleep 62$' >/dev/null && die "the leaked process was not killed"
 expect_pass "L-010 a command that stops its children passes the logged run" bun tools/pipeline-checks/bin/pipeline-checks.ts logged clean -- sh -c 'sleep 0.1 & wait'
 
+# L-011: the reference helper gives every run its own state directories
+cat > "$tmp/state-check.ts" <<TS
+import { createRunState } from '$dst/.agents/skills/e2e-browser-testing/references/isolated-state.ts';
+const a = createRunState({ DATA_DIR: 'data', PERSISTENCE_DIR: 'persistence' });
+const b = createRunState({ DATA_DIR: 'data', PERSISTENCE_DIR: 'persistence' });
+if (a.env.PERSISTENCE_DIR === b.env.PERSISTENCE_DIR) throw new Error('runs share a directory');
+a.cleanup();
+b.cleanup();
+TS
+expect_pass "L-011 two runs get different state directories" bun "$tmp/state-check.ts"
+
 # L-003: threshold changes in a commit range
 cat > src/sharp.thresholds.ts <<'TS'
 export const MIN_RATIO = 0.5; // @threshold min
