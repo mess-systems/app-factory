@@ -76,7 +76,15 @@ A number that a test compares against (a sharpness ratio, a size budget, a timin
 ## 7. Close out
 
 1. Tick finished items in `tasks.md`.
-2. Do not change the change's own `Status` line. If it should move to `in-progress` or `done`, say so in the pull request.
+2. When the change is merge-ready, set its `Status` to `done` in `proposal.md`, archive it, and regenerate the plan, in this pull request:
+
+   ```bash
+   # from outside the repository root, or with a global openspec (`npx` inside a workspace can fail on the `overrides` field)
+   npx @fission-ai/openspec@2.3.0 archive <change-id> --yes
+   bun run plan:next
+   ```
+
+   Add `--skip-specs` only when the change has no capability delta (tooling or documentation only). The command moves `openspec/changes/<change-id>/` to `openspec/changes/archive/YYYY-MM-DD-<change-id>/` (the date is the day of the archive) and, unless `--skip-specs` or there were no deltas, merges those deltas into `openspec/specs/<capability>/spec.md`. `--yes` skips the confirmation prompt that appears when specs will be updated. The CLI does not itself require `Status: done`. Commit the moved change, the updated specs and `docs/plan/NEXT.md` together. Do not leave a done change under `openspec/changes/`: `bun run check:archive` will fail.
 3. Fill in the pull request body from [`.github/pull_request_template.md`](../../../.github/pull_request_template.md), completely: ids, the command that starts the review stand, steps and expected result for every `AC-n`, deviations with the reason, known limitations. Leave the scenario checkboxes unticked. Ask for one type label and the milestone in the report; do not create labels.
 4. Fill the Friction log of the report: every detour of the run with what broke, the time lost, the cause and the guardrail that would have prevented it, or "none". Do not attach or paste raw agent logs.
 5. Write the report with [references/report-template.md](references/report-template.md) to `AGENT-REPORT-<change>.md` (gitignored) and check it: `bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-<change>.md`.

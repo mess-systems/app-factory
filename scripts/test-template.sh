@@ -178,6 +178,13 @@ expect_pass "plan is current after plan:next" bun run check:plan
 expect_pass "acceptance check passes for the template scenarios" bun run check:acceptance
 sed -i 's/AC-2 /Second /' openspec/changes/chg-001-demo/specs/demo/spec.md
 expect_fail "acceptance check fails without a stable id" bun run check:acceptance
+# restore the spec so archive is the only variable; Status starts as proposed
+cp docs/pipeline/templates/openspec/spec.md openspec/changes/chg-001-demo/specs/demo/spec.md
+expect_pass "L-013 a proposed change under changes/ passes the archive check" bun run check:archive
+sed -i 's/Status: proposed/Status: done/' openspec/changes/chg-001-demo/proposal.md
+expect_fail "L-013 a done change still under changes/ is flagged" bun run check:archive
+grep -q "npx @fission-ai/openspec@2.3.0 archive chg-001-demo --yes" "$tmp/out.log" || { cat "$tmp/out.log"; die "archive check message did not name the openspec archive command"; }
+ok "L-013 the failure names the openspec archive command"
 git checkout -q -- . && git clean -fdq
 
 # 5. Lint rule for use before definition.

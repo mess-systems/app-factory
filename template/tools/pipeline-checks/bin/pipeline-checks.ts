@@ -13,7 +13,8 @@
  *   pipeline-checks logged <name> [--tail N] -- <command...>
  *   pipeline-checks clean-tree      # after the tests: fails when they changed tracked files or left new unignored files
  *   pipeline-checks fill-lockfile  # fill empty tarball URLs after bun add
- *   pipeline-checks all            # what CI runs: forbidden, lockfile, acceptance, plan --check, skills, thresholds
+ *   pipeline-checks archive       # fail when a done change is still under openspec/changes/
+ *   pipeline-checks all            # what CI runs: forbidden, lockfile, acceptance, archive, plan --check, skills, thresholds
  *
  * The project root is the current directory (PIPELINE_ROOT overrides it).
  */
@@ -21,6 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runAcceptance } from '../src/acceptance.ts';
+import { runArchive } from '../src/archive.ts';
 import { formatFindings, loadConfig, runForbidden } from '../src/forbidden.ts';
 import { checkLockfile, fillEmptyTarballUrls, PUBLIC_REGISTRY } from '../src/lockfile.ts';
 import { runLogged } from '../src/logged.ts';
@@ -119,6 +121,8 @@ async function main(): Promise<number> {
     }
     case 'acceptance':
       return report('acceptance', runAcceptance(root)) ? 0 : 1;
+    case 'archive':
+      return report('archive', runArchive(root)) ? 0 : 1;
     case 'clean-tree':
       return report('clean-tree', runCleanTree(root)) ? 0 : 1;
     case 'plan':
@@ -183,6 +187,7 @@ async function main(): Promise<number> {
         forbidden(),
         lockfile(),
         report('acceptance', runAcceptance(root)),
+        report('archive', runArchive(root)),
         report('plan', runPlan(root, false)),
         report('skills', runSkills(root)),
         thresholds(),
@@ -190,7 +195,7 @@ async function main(): Promise<number> {
       return results.every(Boolean) ? 0 : 1;
     }
     default:
-      console.error('usage: pipeline-checks <forbidden|lockfile|fill-lockfile|acceptance|plan|thresholds|skills|report|release-notes|logged|clean-tree|all> [options]');
+      console.error('usage: pipeline-checks <forbidden|lockfile|fill-lockfile|acceptance|archive|plan|thresholds|skills|report|release-notes|logged|clean-tree|all> [options]');
       return 2;
   }
 }

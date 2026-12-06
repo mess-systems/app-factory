@@ -7,8 +7,8 @@ This repository is **{{ project_name }}**, built with the app-factory pipeline (
 ```bash
 bun install --frozen-lockfile
 bun run verify             # the project's own build, type check, lint and unit tests
-bun run check:all          # forbidden content, lockfile, acceptance ids, plan, skills, thresholds
-bun run check:forbidden    # also: check:lockfile, check:acceptance, check:plan, check:skills, check:thresholds
+bun run check:all          # forbidden content, lockfile, acceptance ids, archive, plan, skills, thresholds
+bun run check:forbidden    # also: check:lockfile, check:acceptance, check:archive, check:plan, check:skills, check:thresholds
 bun run plan:next          # regenerate docs/plan/NEXT.md
 bun run preview            # review stand for acceptance (defined by the project)
 ```
@@ -50,6 +50,7 @@ Source of truth:
 Rules for agents:
 
 - New or changed behaviour starts as an OpenSpec change with status `proposed`. Only the maintainer moves it to `approved`, in a separate pull request.
+- A change that is merge-ready is archived in the same pull request: set `Status` to `done`, run `npx @fission-ai/openspec@2.3.0 archive <id> --yes`, then `bun run plan:next`. CI fails if a done change is still under `openspec/changes/`.
 - Reference requirements by id. Do not restate requirement text as a second registry. Never raise a requirement status above `proposed`.
 - After editing a proposal's Traceability section run `bun run plan:next` and commit `docs/plan/NEXT.md`. CI runs `check:plan`.
 - Releases, tags and published release notes are made by a person.

@@ -39,6 +39,7 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 | L-010 | A test stops the launcher and leaves the server running | 1 | promoted |
 | L-011 | End-to-end runs share a state directory | 2 | promoted |
 | L-012 | End-to-end tests rewrite tracked screenshots | 1 | promoted |
+| L-013 | Done changes stay in openspec/changes and specs stay empty | 1 | promoted |
 
 ## Entries
 
@@ -225,4 +226,19 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 - Level: 1
 - Promoted to: template/tools/pipeline-checks/src/clean-tree.ts; template/tools/pipeline-checks/bin/pipeline-checks.ts; .github/workflows/reusable-ci.yml; template/package.json.jinja; template/.agents/skills/e2e-browser-testing/SKILL.md; template/AGENTS.md.jinja
 - Proof: template/tools/pipeline-checks/src/clean-tree.test.ts, test "a rewritten tracked screenshot fails and is named"; scripts/test-template.sh, case "L-012"
+- Status: promoted
+
+## L-013 Done changes stay in openspec/changes and specs stay empty
+
+- Origin: project=linked-workspace; batch=adopt-app-factory; date=2026-12-06
+- Problem: The template said shipped changes move to `openspec/changes/archive/` and that merged capability text lives in `openspec/specs/`, but no skill step and no check required it. Done changes piled up under `openspec/changes/`, and `openspec/specs/` stayed empty, so there was no accepted-behaviour tree for later proposals to read.
+- Cost: eight shipped changes in linked-workspace were still active folders; agents drafting the next proposal had no merged specs to compare against, and `docs/plan/NEXT.md` had to special-case `done` while the folders remained.
+- Action: Archive a merge-ready change in its implementation pull request, and fail CI when a change whose proposal `Status` is `done` is still under `openspec/changes/`.
+- Scope: `template/tools/pipeline-checks/src/archive.ts` and the CLI, the starter `package.json` script, `implement-change` close-out, the OpenSpec README, the pipeline README and the agent prompt, the AGENTS.md template.
+- Done when: the check fails on a done change under `openspec/changes/` and names the `openspec archive` command, passes for other statuses and for folders already in `archive/`, and a generated project shows the same.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/archive.ts; template/tools/pipeline-checks/bin/pipeline-checks.ts; template/package.json.jinja; template/.agents/skills/implement-change/SKILL.md; template/openspec/README.md; template/docs/pipeline/README.md; template/docs/pipeline/prompts/agent-prompt.md; template/AGENTS.md.jinja
+- Proof: template/tools/pipeline-checks/src/archive.test.ts, test "an active change whose status is done fails and names the archive command"; scripts/test-template.sh, case "L-013"
 - Status: promoted
