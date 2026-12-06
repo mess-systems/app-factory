@@ -37,6 +37,8 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 | L-008 | Lockfile rewritten with mirror URLs | 1 | promoted |
 | L-009 | Private addresses in tests | 1 | promoted |
 | L-010 | A test stops the launcher and leaves the server running | 1 | promoted |
+| L-011 | End-to-end runs share a state directory | 2 | promoted |
+| L-012 | End-to-end tests rewrite tracked screenshots | 1 | promoted |
 
 ## Entries
 
@@ -192,4 +194,35 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 - Level: 1
 - Promoted to: template/tools/pipeline-checks/src/orphans.ts; template/tools/pipeline-checks/src/logged.ts; .github/workflows/reusable-ci.yml; template/.agents/skills/e2e-browser-testing/SKILL.md; template/.agents/skills/e2e-browser-testing/references/server-harness.ts; template/AGENTS.md.jinja
 - Proof: template/tools/pipeline-checks/src/logged.test.ts, test "a process that outlives the command fails the run and is killed"; scripts/server-harness.test.ts, tests "control: killing the launcher pid leaves the server running (the lesson)" and "the harness stops the launcher and the server behind it"; scripts/test-template.sh, case "L-010"
+- Status: promoted
+
+## L-011 End-to-end runs share a state directory
+
+- Origin: project=linked-workspace; batch=lw-chg-012; date=2026-12-06
+- Problem: The end-to-end configuration gave the server a fresh temporary data directory but left its session persistence directory on a default inside the repository. Every run, every crashed run and the developer's local preview used the same directory.
+- Cost: tests that passed alone failed in the suite, or failed once and passed on retry. Waits and retries were considered before the shared directory was found.
+- Action: Write a skill section and a reference helper that give each run fresh state directories outside the repository, and tell agents to set every state variable, not only the obvious one.
+- Scope: `template/.agents/skills/e2e-browser-testing` (section 7 and `references/isolated-state.ts`), the agent prompt template.
+- Done when: the skill names the symptoms and the rule, the helper returns distinct empty directories outside the repository and removes them, a second run does not see the first run's files, and a generated project can import the helper.
+- Priority: P1
+- Owner: maintainer
+- Level: 2
+- Why not higher: which variable holds the state, and where its default lives, differs per server. A generic check cannot know the name, and a per-project rule would only repeat what the helper and the skill say. The helper makes the right way the short way.
+- Promoted to: template/.agents/skills/e2e-browser-testing/SKILL.md; template/.agents/skills/e2e-browser-testing/references/isolated-state.ts; template/docs/pipeline/prompts/agent-prompt.md
+- Proof: scripts/isolated-state.test.ts, tests "control: two runs that share a directory see each other (the lesson)" and "each run gets its own empty directories"; scripts/test-template.sh, case "L-011"
+- Status: promoted
+
+## L-012 End-to-end tests rewrite tracked screenshots
+
+- Origin: project=linked-workspace; batch=lw-chg-012; date=2026-12-06
+- Problem: A state-capture end-to-end spec wrote its screenshots into a folder of tracked files under `docs/`. Every full run modified eight tracked images, and the changes landed in unrelated commits and reviews. A separate script wrote the documentation images as well, so two writers shared one folder.
+- Cost: noise in diffs and reviews, a dirty working tree that blocked the next agent's clean-start check, and old images kept in the repository.
+- Action: Fail the pipeline when a test run leaves a change in the working tree, and say where tests write and how documentation images are produced.
+- Scope: `template/tools/pipeline-checks/src/clean-tree.ts` and the CLI, the reusable CI (a step after the tests), the starter `package.json` script, `e2e-browser-testing` skill section 8, the AGENTS.md template.
+- Done when: the check passes on a clean tree and with files in an ignored folder, and fails and names the file for a rewritten tracked file, a deleted tracked file and a new unignored file; a generated project shows the same.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/clean-tree.ts; template/tools/pipeline-checks/bin/pipeline-checks.ts; .github/workflows/reusable-ci.yml; template/package.json.jinja; template/.agents/skills/e2e-browser-testing/SKILL.md; template/AGENTS.md.jinja
+- Proof: template/tools/pipeline-checks/src/clean-tree.test.ts, test "a rewritten tracked screenshot fails and is named"; scripts/test-template.sh, case "L-012"
 - Status: promoted

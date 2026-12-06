@@ -64,3 +64,22 @@ A test that starts a server must stop all of it, also when the test fails.
 - Let the server pick its port (`PORT=0`) and report it through its output or a file in a temporary directory. A free port found beforehand can be taken before the server binds it.
 - Put the start and the stop in one helper that every test uses, and run the stop in `finally`. The reference `references/server-harness.ts` does this (`withServer`).
 - `bun tools/pipeline-checks/bin/pipeline-checks.ts logged <name> -- <command>` fails a run that leaves a process behind and kills it. CI runs the unit tests and the end-to-end tests through it. Locally, count before and after: a test run must not change the number of server processes.
+
+## 7. State of the server under test
+
+A run starts from an empty state and shares nothing with another run.
+
+- Find every directory the server writes to: data files, a session or persistence cache, uploads, logs. Read the server's configuration code for defaults. A default that points inside the repository (a hidden folder next to the sources, for example) is shared by every run and by a developer's local preview.
+- Give each of them a fresh temporary directory per run, outside the repository, and pass it through the environment of the server. `references/isolated-state.ts` creates them (`createRunState`) and removes them (`cleanup`).
+- Set all of them, not only the obvious one. A test that isolates the data directory and leaves the persistence cache on its default still reads the old cache.
+- Symptoms of shared state: a test fails once and passes on retry, passes alone and fails in the suite, or fails only after a run that was interrupted. Check the state directories before you add a retry or a wait.
+- A stale server from an earlier run can also answer on the port. Section 6 covers stopping servers and choosing the port.
+
+## 8. Where tests write
+
+A test run changes nothing that is tracked.
+
+- Screenshots, traces, videos and reports go to an ignored folder (for example `artifacts/` or the runner's own output folder, listed in `.gitignore`). Never write into `docs/`, `src/` or another tracked folder from a test. A run that rewrites a tracked screenshot changes reviewed content, and the diff shows up in the next commit by accident.
+- Pictures for documentation come from an explicit script that a person runs on purpose (for example `bun run docs:screenshots`), writes to the documentation folder, and says so in its name. The script is not part of `bun run test` or `bun run test:e2e`.
+- A stored golden image is compared in a test and rewritten only with the runner's explicit update flag, in its own commit.
+- `bun run check:clean-tree` after the tests fails when a run changed a tracked file, deleted one, or left a new file that is not ignored. CI runs it after the tests. Run it locally before you commit.

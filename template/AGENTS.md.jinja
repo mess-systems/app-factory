@@ -23,6 +23,7 @@ The checks live in `tools/pipeline-checks` and come from the factory. Do not edi
 {%- if require_dco %}
 - Commit with a Developer Certificate of Origin sign-off (`git commit -s`).
 {%- endif %}
+- A test run does not change tracked files. Tests write to an ignored folder; stored files (screenshots in `docs/`, golden images) change only through an explicit script. `bun run check:clean-tree` after the tests fails when a run left a change.
 - A check that fails is fixed at its cause. Do not weaken, skip or delete a test to get green.
 - Do not pipe a long command into `tail` or `head`. Use `bun tools/pipeline-checks/bin/pipeline-checks.ts logged <name> -- <command>`; it saves the full log, prints a short tail, and fails a run that leaves a server or other process behind.
 - A threshold that a test compares against carries `// @threshold min` or `// @threshold max`. It changes only in its own commit with a `Threshold-Evidence:` trailer, never to turn a red run green (skill `implement-change`, section Thresholds).
@@ -61,6 +62,7 @@ Rules for agents:
 - The pull request body follows [`.github/pull_request_template.md`](.github/pull_request_template.md), and your final report is that same body. Leave the scenario checkboxes unticked.
 - The maintainer starts the review stand with `bun run preview`, walks through the scenarios and merges. **Merging the pull request is the acceptance.**
 - Every pull request carries one type label (`feature`, `fix`, `docs`, `ci`, `chore`; `breaking` or `skip-release-notes` when they apply), the milestone, and requirement ids in the body. Do not create labels or milestones yourself; ask.
+- Every pull request that implements a GitHub issue names it with `Closes #N` (not `Refs #N`).
 - Do not invent behavior that a scenario does not state. A gap is an open question in `design.md`.
 
 ## Skills and local notes

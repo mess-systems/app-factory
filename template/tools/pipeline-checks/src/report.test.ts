@@ -3,7 +3,7 @@ import { checkReport } from './report.ts';
 
 const base = `## Change
 
-- Issue: Refs #1
+- Issue: Closes #1
 
 ## How to verify
 
@@ -23,6 +23,10 @@ None.
 ## Known limitations and follow-ups
 
 None.
+
+## Friction log
+
+none
 
 ## Implementation items
 
@@ -44,4 +48,27 @@ test('ticked scenario boxes, comments and bad statuses are reported', () => {
 
 test('missing sections are reported', () => {
   expect(checkReport(base.replace('## Checks run', '## Other')).join()).toContain('Checks run');
+});
+
+test('the friction log is required and must say something', () => {
+  const without = base.replace('## Friction log\n\nnone\n\n', '');
+  expect(checkReport(without).join()).toContain('Friction log');
+  expect(checkReport(base.replace('none\n\n## Impl', '\n\n## Impl')).join()).toContain('Friction log is empty');
+  const rows = `| Detour | Time lost | Cause | Guardrail |
+|---|---|---|---|
+| test helper killed the launcher | 40 min | wrong pid | process group kill |
+`;
+  expect(checkReport(base.replace('none\n\n## Impl', `${rows}\n## Impl`))).toEqual([]);
+  const headerOnly = `| Detour | Time lost | Cause | Guardrail |
+|---|---|---|---|
+`;
+  expect(checkReport(base.replace('none\n\n## Impl', `${headerOnly}\n## Impl`)).join()).toContain('Friction log is empty');
+});
+
+test('a friction log row needs all four cells', () => {
+  const row = `| Detour | Time lost | Cause | Guardrail |
+|---|---|---|---|
+| test helper killed the launcher | 40 min | | |
+`;
+  expect(checkReport(base.replace('none\n\n## Impl', `${row}\n## Impl`)).join()).toContain('Friction log row');
 });

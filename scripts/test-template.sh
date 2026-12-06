@@ -84,6 +84,31 @@ grep -q "LEAKED" .pipeline-logs/leak.log || die "the log does not name the leake
 pgrep -f '^sleep 62$' >/dev/null && die "the leaked process was not killed"
 expect_pass "L-010 a command that stops its children passes the logged run" bun tools/pipeline-checks/bin/pipeline-checks.ts logged clean -- sh -c 'sleep 0.1 & wait'
 
+# L-011: the reference helper gives every run its own state directories
+cat > "$tmp/state-check.ts" <<TS
+import { createRunState } from '$dst/.agents/skills/e2e-browser-testing/references/isolated-state.ts';
+const a = createRunState({ DATA_DIR: 'data', PERSISTENCE_DIR: 'persistence' });
+const b = createRunState({ DATA_DIR: 'data', PERSISTENCE_DIR: 'persistence' });
+if (a.env.PERSISTENCE_DIR === b.env.PERSISTENCE_DIR) throw new Error('runs share a directory');
+a.cleanup();
+b.cleanup();
+TS
+expect_pass "L-011 two runs get different state directories" bun "$tmp/state-check.ts"
+
+# L-012: a test run must not leave changes in the working tree
+mkdir -p docs/screenshots artifacts
+echo "v1" > docs/screenshots/shot.txt
+printf 'artifacts/\n' >> .gitignore
+git add -A && "${g[@]}" commit -q -m "test: tracked screenshot"
+expect_pass "L-012 a clean tree passes, an ignored output folder is fine" bash -c 'echo run > artifacts/out.txt && bun run check:clean-tree'
+echo "v2" > docs/screenshots/shot.txt
+expect_fail "L-012 a rewritten tracked screenshot is flagged" bun run check:clean-tree
+git checkout -q -- docs/screenshots/shot.txt
+echo "new" > docs/screenshots/other.txt
+expect_fail "L-012 a new unignored file is flagged" bun run check:clean-tree
+rm docs/screenshots/other.txt
+git reset -q --hard HEAD~1 && rm -rf artifacts docs/screenshots
+
 # L-003: threshold changes in a commit range
 cat > src/sharp.thresholds.ts <<'TS'
 export const MIN_RATIO = 0.5; // @threshold min
@@ -103,7 +128,7 @@ git reset -q --hard base && git tag -d base >/dev/null
 cat > AGENT-REPORT-demo.md <<'MD'
 ## Change
 
-- Issue: Refs #1
+- Issue: Closes #1
 
 ## How to verify
 
@@ -124,6 +149,10 @@ None.
 
 None.
 
+## Friction log
+
+none
+
 ## Implementation items
 
 | Item | Commit | Tests | Status | Notes |
@@ -133,6 +162,9 @@ MD
 expect_pass "L-005 a complete report passes" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
 sed -i 's/| done |/| going |/' AGENT-REPORT-demo.md
 expect_fail "L-005 a report with an invalid item status is flagged" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
+sed -i 's/| going |/| done |/' AGENT-REPORT-demo.md
+sed -i '/^## Friction log$/,/^none$/d' AGENT-REPORT-demo.md
+expect_fail "a report without a friction log is flagged" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
 rm AGENT-REPORT-demo.md
 
 # 4. Acceptance and plan on a sample change.

@@ -31,7 +31,7 @@ Step by step, with the artifact each step produces and who may do it:
 | 9. Pull request | body from `.github/pull_request_template.md` and one type label | | the pushed branch's owner |
 | 10. Acceptance | `bun run preview`, walk through the scenarios, merge | | maintainer; merging is the acceptance |
 | 11. Release | milestone, tag by a person, draft release from `.github/workflows/release.yml`, notes by requirement with `bun run release:notes` | | maintainer |
-| 12. Retro | lessons promoted to the strongest guardrail | skill `batch-retro` | maintainer with the agent |
+| 12. Retro | lessons promoted to the strongest guardrail, starting from the report's Friction log | skill `batch-retro` | maintainer with the agent |
 
 Labels used by release notes: `feature`, `fix`, `docs`, `ci`, `chore`, `breaking`, `skip-release-notes`. Create them once:
 
