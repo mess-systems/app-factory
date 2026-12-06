@@ -6,7 +6,7 @@ Leave the scenario checkboxes unticked: they are for the reviewer. Merging this 
 
 ## Change
 
-- Issue: Refs #
+- Issue: Closes #
 - OpenSpec change: `chg-...`
 - Requirements: PREFIX-FR-... <!-- comma separated ids; release notes group pull requests by these -->
 - Design: none <!-- design ids or links, or "none" -->
@@ -61,6 +61,13 @@ Tick only commands you ran and that were green.
 ## Calibrated thresholds
 
 <!-- "none", or each changed threshold with its Threshold-Evidence commit. A threshold change is its own commit. -->
+
+## Friction log
+
+<!-- Every detour of the run: what broke, time lost, cause, and the guardrail that would have prevented it. "none" if the run had no detours. Describe, do not paste: raw agent logs are not stored or published. -->
+
+| Detour (what broke) | Time lost | Cause | Guardrail that would prevent it |
+|---|---|---|---|
 
 ## Implementation items
 

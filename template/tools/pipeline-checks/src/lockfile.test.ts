@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { checkLockfile, checkPackages, expectedTarball, parseLockfile, stripTrailingCommas } from './lockfile.ts';
+import { checkLockfile, checkPackages, expectedTarball, fillEmptyTarballUrls, parseLockfile, stripTrailingCommas } from './lockfile.ts';
 
 const integrityA = 'sha512-' + 'A'.repeat(86) + '==';
 const integrityB = 'sha512-' + 'B'.repeat(86) + '==';
@@ -80,4 +80,43 @@ describe('lockfile', () => {
     expect(problems.some((p) => p.includes('same version'))).toBe(true);
   });
 
+});
+
+describe('fillEmptyTarballUrls', () => {
+  it('fills empty URLs, including a scoped package and several keys for one ident', () => {
+    const empty = (name: string, version: string) =>
+      `["${name}@${version}", "", { "dependencies": {} }, "${integrityA}"]`;
+    const text = lock({
+      zod: empty('zod', '3.24.3'),
+      '@scope/client/zod': empty('zod', '3.24.3'),
+      '@scope/tool': empty('@scope/tool', '1.0.0'),
+      '@app/core': '["@app/core@workspace:packages/core"]',
+    });
+    const result = fillEmptyTarballUrls(text);
+    expect(result.problems).toEqual([]);
+    expect(result.filled).toEqual(['zod@3.24.3', '@scope/tool@1.0.0']);
+    expect(result.text.split(expectedTarball('zod', '3.24.3')).length - 1).toBe(2);
+    expect(result.text).not.toContain('["zod@3.24.3", ""');
+    expect(checkPackages(parseLockfile(result.text), undefined, true)).toEqual([]);
+  });
+
+  it('does not change a URL that is already present', () => {
+    const text = lock({ zod: pkg('zod', '3.24.3') });
+    const result = fillEmptyTarballUrls(text);
+    expect(result.filled).toEqual([]);
+    expect(result.text).toBe(text);
+  });
+
+  it('restores URLs after a Bun-style rewrite that emptied every slot and added a package', () => {
+    const base = lock({ zod: pkg('zod', '3.24.3') });
+    const emptied = lock({
+      zod: `["zod@3.24.3", "", { "dependencies": {} }, "${integrityA}"]`,
+      ws: `["ws@8.18.1", "", { "dependencies": {} }, "${integrityB}"]`,
+    });
+    const result = fillEmptyTarballUrls(emptied);
+    expect(result.problems).toEqual([]);
+    expect(result.filled).toEqual(['zod@3.24.3', 'ws@8.18.1']);
+    expect(checkLockfile(result.text, base).diff?.added).toEqual(['ws@8.18.1']);
+    expect(checkLockfile(result.text, base).diff?.drifted).toEqual([]);
+  });
 });
