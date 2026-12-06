@@ -2,7 +2,7 @@
 
 The pipeline that produces applications, kept as a repository. Every new project starts from it, every existing project can pull its updates, and every problem found on the way flows back into it as a guardrail.
 
-Status: first release, v0.1.0. The pipeline of [linked-workspace](https://github.com/mess-systems/linked-workspace) (its ADR-016), generalised, with the lessons of one real batch of that project built in.
+Status: v0.2.0. The pipeline of [linked-workspace](https://github.com/mess-systems/linked-workspace) (its ADR-016), generalised, with the lessons of that project built in.
 
 ## The flow
 
