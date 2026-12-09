@@ -64,6 +64,18 @@ jobs:
         if: ${{ inputs.run-test }}
         run: bun tools/pipeline-checks/bin/pipeline-checks.ts logged test -- bun run test
 
+      # Every acceptance id of the change needs a titled test (or a manual-only declaration).
+      # Scoped to the pull request's change on PRs; unscoped on main after merges.
+      - name: Acceptance coverage
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            change="${{ github.head_ref }}"
+            change="${change#*/}"
+            bun tools/pipeline-checks/bin/pipeline-checks.ts coverage --change "$change"
+          else
+            bun tools/pipeline-checks/bin/pipeline-checks.ts coverage
+          fi
+
       - name: End-to-end tests
         if: ${{ inputs.run-e2e }}
         run: |

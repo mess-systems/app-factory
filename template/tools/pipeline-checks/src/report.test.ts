@@ -15,6 +15,7 @@ const base = `## Change
 ## Checks run
 
 - [x] \`bun run verify\`
+- [x] \`bun run check:all\` exit 0
 
 ## Deviations from the spec
 
@@ -63,6 +64,15 @@ test('the friction log is required and must say something', () => {
 |---|---|---|---|
 `;
   expect(checkReport(base.replace('none\n\n## Impl', `${headerOnly}\n## Impl`)).join()).toContain('Friction log is empty');
+});
+
+test('Checks run must list check:all with its result, not a subset', () => {
+  const subset = base.replace('- [x] `bun run check:all` exit 0\n', '');
+  expect(checkReport(subset).join()).toContain('check:all');
+  const noResult = base.replace('`bun run check:all` exit 0', '`bun run check:all`');
+  expect(checkReport(noResult).join()).toContain('needs its result');
+  const failed = base.replace('`bun run check:all` exit 0', '`bun run check:all` exit 1');
+  expect(checkReport(failed).join()).toContain('needs its result');
 });
 
 test('a friction log row needs all four cells', () => {

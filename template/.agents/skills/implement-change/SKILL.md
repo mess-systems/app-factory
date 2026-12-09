@@ -63,7 +63,7 @@ Run end-to-end tests too when the project has them.
   It prints a short tail, the exit code and the path of the full log in `.pipeline-logs/` (gitignored).
 - A failing existing test is fixed at its cause. Never weaken, skip or delete it. A failure you cannot explain or fix is `blocked` in the report, not hidden.
 
-Before the pull request also run `bun run check:all`.
+Before the pull request also run `bun run check:all` and record its exit code in the report (a subset of checks claimed green is not acceptance). Then run the coverage gate scoped to your change: `bun tools/pipeline-checks/bin/pipeline-checks.ts coverage --change <change-name>`; every acceptance id needs a test titled `[<change-name>/AC-n]` or a manual-only declaration in tasks.md.
 
 ## 6. Thresholds
 

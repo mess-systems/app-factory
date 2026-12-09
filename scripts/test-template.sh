@@ -187,6 +187,13 @@ grep -q "npx @fission-ai/openspec@2.3.0 archive chg-001-demo --yes" "$tmp/out.lo
 ok "L-013 the failure names the openspec archive command"
 git checkout -q -- . && git clean -fdq
 
+# 4b. L-016 duplicate numbers in the shared decision log.
+printf '1. **a.** one\n1. **b.** two\n' > DECISIONS-NIGHT.md
+expect_fail "L-016 duplicate decision numbers are flagged" bun tools/pipeline-checks/bin/pipeline-checks.ts decisions
+printf '1. **a.** one\n2. **b.** two\n' > DECISIONS-NIGHT.md
+expect_pass "L-016 renumbered decision log passes" bun tools/pipeline-checks/bin/pipeline-checks.ts decisions
+rm -f DECISIONS-NIGHT.md
+
 # 5. Lint rule for use before definition.
 if [ "${SKIP_ESLINT:-0}" != "1" ]; then
   BUN_CONFIG_REGISTRY=https://registry.npmjs.org NPM_CONFIG_USERCONFIG= bun add -d eslint 'typescript@~6.0.0' typescript-eslint @types/bun >/dev/null 2>&1 || die "could not install lint dependencies from the public registry"
