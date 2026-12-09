@@ -40,6 +40,9 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 | L-011 | End-to-end runs share a state directory | 2 | promoted |
 | L-012 | End-to-end tests rewrite tracked screenshots | 1 | promoted |
 | L-013 | Done changes stay in openspec/changes and specs stay empty | 1 | promoted |
+| L-014 | A green format check is not acceptance: AC ids need titled tests | 1 | promoted |
+| L-015 | A report that lists a subset of checks as green is not acceptance | 1 | promoted |
+| L-016 | Parallel branches reuse numbers in the shared decision log | 1 | promoted |
 
 ## Entries
 
@@ -241,4 +244,49 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 - Level: 1
 - Promoted to: template/tools/pipeline-checks/src/archive.ts; template/tools/pipeline-checks/bin/pipeline-checks.ts; template/package.json.jinja; template/.agents/skills/implement-change/SKILL.md; template/openspec/README.md; template/docs/pipeline/README.md; template/docs/pipeline/prompts/agent-prompt.md; template/AGENTS.md.jinja
 - Proof: template/tools/pipeline-checks/src/archive.test.ts, test "an active change whose status is done fails and names the archive command"; scripts/test-template.sh, case "L-013"
+- Status: promoted
+
+## L-014 A green format check is not acceptance: AC ids need titled tests
+
+- Origin: project=linked-workspace; batch=ready-list-v0.2.0; date=2026-12-09
+- Problem: `check:acceptance` validated only the format of scenarios in delta specs. An approved change reached review with zero acceptance tests, and 017 AC-2 still had no titled test while the gate stayed green. Same class as the earlier "AC-8 cannot fail" finding.
+- Cost: a change could be merged with no acceptance evidence; the reviewer had to grep test titles by hand, and templated titles (`[${CHANGE}/AC-n]`) and e2e helpers (`forEachViewport`) hid coverage from naive greps (a reviewer's it/test-only grep even produced a false "014 AC-8 missing" finding).
+- Action: a separate coverage gate: every acceptance id of an approved (non-proposed) change needs a test titled `[<change>/AC-n]` (literal or templated, quoted, on any test-call line) or a manual-only declaration in tasks.md. Scoped to the pull request's change on PRs, unscoped on main after merges, so a single feature branch does not flag the other active changes whose tests live on their own branches.
+- Scope: template/tools/pipeline-checks/src/acceptance.ts (coveredAcsFromTestText, coveredAcsByChange, checkCoverage, manualOnlyAcs, runCoverage), the CLI `coverage` command, .github/workflows/reusable-ci.yml (Acceptance coverage step), template/.agents/skills/implement-change/SKILL.md, template/.github/pull_request_template.md.
+- Done when: coverage fails an approved change with an uncovered AC and passes once a titled test or a manual-only declaration exists; scoped runs ignore other changes; the format check (`acceptance`, `all`) stays branch-safe.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/acceptance.ts; template/tools/pipeline-checks/bin/pipeline-checks.ts; .github/workflows/reusable-ci.yml; template/.agents/skills/implement-change/SKILL.md
+- Proof: template/tools/pipeline-checks/src/acceptance.test.ts, tests "runCoverage fails an approved change with no AC tests, passes with them", "runCoverage scoped to one change ignores the others", "counts titles wrapped by an e2e helper, not only it/test". Template-level case in scripts/test-template.sh: follow-up.
+- Status: promoted
+
+## L-015 A report that lists a subset of checks as green is not acceptance
+
+- Origin: project=linked-workspace; batch=ready-list-v0.2.0; date=2026-12-09
+- Problem: the implementing agent reported "all green / CI clean" while listing only some checks and omitting `check:forbidden`; `check:all` failed on five of seven branches. Nothing forced the report to carry the full gate's result.
+- Cost: the maintainer could trust a green self-report that CI would reject; the reviewer had to re-run every gate to discover the omission.
+- Action: the report structure check requires a `check:all` line with its result (exit 0 / pass) inside "Checks run"; the pull request template and the implement-change skill say to record the exit code and that a subset claimed green is not acceptance.
+- Scope: template/tools/pipeline-checks/src/report.ts, template/.github/pull_request_template.md, template/.agents/skills/implement-change/SKILL.md.
+- Done when: a report whose Checks run omits check:all, or lists it without a passing result, fails the report check; a compliant report passes.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/report.ts; template/.github/pull_request_template.md; template/.agents/skills/implement-change/SKILL.md
+- Proof: template/tools/pipeline-checks/src/report.test.ts, test "Checks run must list check:all with its result, not a subset". Template-level case in scripts/test-template.sh: follow-up.
+- Status: promoted
+
+## L-016 Parallel branches reuse numbers in the shared decision log
+
+- Origin: project=linked-workspace; batch=ready-list-v0.2.0; date=2026-12-09
+- Problem: seven feature branches each appended a sequentially-numbered entry to DECISIONS-NIGHT.md, reusing numbers 42-47 (014 and 019 both used 42). Merging them in any order collides; the collision was only noticed by a reader afterwards.
+- Cost: merge conflicts resolved by hand under time pressure, and a decision log whose numbers no longer identify entries uniquely.
+- Action: a decisions check fails on duplicate top-level entry numbers, so CI catches the collision and the merge plan renumbers at merge (helper script kept outside the repository).
+- Scope: template/tools/pipeline-checks/src/decisions.ts and the CLI `decisions` command (included in `all`), scripts/test-template.sh case L-016.
+- Done when: unique sequential numbers pass; a duplicated number fails and names both lines and the renumber-at-merge remedy; an absent log is skipped.
+- Priority: P2
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/decisions.ts; template/tools/pipeline-checks/bin/pipeline-checks.ts; scripts/test-template.sh
+- Proof: template/tools/pipeline-checks/src/decisions.test.ts, test "duplicate entry numbers are reported with both lines"; scripts/test-template.sh, case "L-016".
 - Status: promoted

@@ -44,10 +44,10 @@ One entry per `AC-n` of the change, in the order of the spec (`openspec/changes/
 
 ## Checks run
 
-Tick only commands you ran and that were green.
+Tick only commands you ran and that were green. Record the exit code of `check:all`; a subset of checks claimed green is not acceptance.
 
 - [ ] `bun run verify`
-- [ ] `bun run check:all` (forbidden, lockfile, acceptance, plan, skills, thresholds)
+- [ ] `bun run check:all` exit 0 (forbidden, lockfile, acceptance, archive, plan, skills, decisions, thresholds)
 - [ ] end-to-end tests, when the project has them
 
 ## Deviations from the spec
