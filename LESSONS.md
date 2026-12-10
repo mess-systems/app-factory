@@ -298,7 +298,7 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 
 ## L-017 e2e fixture port defaults collide with stands and each other
 
-- Origin: project=linked-workspace; date=2026-12-10
+- Origin: project=linked-workspace; batch=2026-12-10-save-ux-opa; date=2026-12-10
 - Problem: teaching/dev stands occupied e2e fixture ports (8199 agent-off, 8198 siteverify); full-suite runs failed with "server did not become ready", misread as pre-existing flakes.
 - Cost: wrong flake claims in an agent report; a review round spent disproving them.
 - Action: pipeline-checks ports collects default ports from playwright.config.ts and specs' LW_E2E_*_PORT fallbacks and fails on cross-file duplicates; included in all.
@@ -307,58 +307,70 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 - Priority: P1
 - Owner: maintainer
 - Level: 1
-- Promoted to: template/tools/pipeline-checks/src/ports.ts; bin/pipeline-checks.ts
+- Promoted to: template/tools/pipeline-checks/src/ports.ts; template/tools/pipeline-checks/bin/pipeline-checks.ts
 - Proof: ports.test.ts (3 tests); linked-workspace incident 2026-12-10.
 - Status: promoted
 
 ## L-020 Mutation checks must rebuild the bundle
 
-- Origin: project=linked-workspace; date=2026-12-10
-- Problem: a source mutation appeared "not caught" because direct `bunx playwright test` serves the previously built bundle; only `bun run test:e2e` rebuilds.
-- Action: skill rule - mutate, BUILD, run, restore, BUILD; never judge a mutation from a direct playwright run.
-- Scope: template/.agents/skills/implement-change/SKILL.md.
+- Origin: project=linked-workspace; batch=2026-12-10-save-ux-opa; date=2026-12-10
+- Problem: a source mutation appeared not caught because direct bunx playwright test serves the previously built bundle; only bun run test:e2e rebuilds.
+- Cost: a review round wasted proving a mutation false-negative; risk of accepting untested guards.
+- Action: skill rule: mutate, build, run, restore, build; never judge a mutation from a direct playwright run.
+- Scope: template/.agents/skills/implement-change/SKILL.md
+- Done when: the skill states the rebuild requirement and reviewers follow it.
 - Priority: P2
 - Owner: maintainer
 - Level: 2
+- Why not higher: a check cannot detect whether a human rebuilt; the rule plus report field is the strongest practical guard.
 - Promoted to: template/.agents/skills/implement-change/SKILL.md
-- Proof: reviewer mutation round 2026-12-10 (red only after rebuild).
+- Proof: reviewer mutation round 2026-12-10: red only after rebuild.
 - Status: promoted
 
 ## L-021 playwright -g can break intra-spec prerequisites
 
-- Origin: project=linked-workspace; date=2026-12-10
-- Problem: `-g AC-3` filtered out an earlier test in the same spec that creates the fixture, and matched another change's AC-3 by substring; the failure looked like a regression.
-- Action: skill rule - run whole spec files for mutation/verification; anchor greps with the change id.
-- Scope: template/.agents/skills/implement-change/SKILL.md.
+- Origin: project=linked-workspace; batch=2026-12-10-save-ux-opa; date=2026-12-10
+- Problem: -g AC-3 filtered out an earlier test in the same spec that creates the fixture and matched another change AC-3 by substring; the failure looked like a regression.
+- Cost: a false regression claim against a correct implementation; review time spent disproving it.
+- Action: skill rule: run whole spec files for mutation/verification; anchor greps with the change id.
+- Scope: template/.agents/skills/implement-change/SKILL.md
+- Done when: the skill states whole-spec runs and anchored greps.
 - Priority: P2
 - Owner: maintainer
 - Level: 2
+- Why not higher: test-runner semantics cannot be changed by a check; authoring rule is the guard.
 - Promoted to: template/.agents/skills/implement-change/SKILL.md
-- Proof: reviewer -g AC-3 round 2026-12-10 (lw-chg-010/AC-3 lost its prerequisite).
+- Proof: reviewer -g AC-3 round 2026-12-10: lw-chg-010/AC-3 lost its prerequisite.
 - Status: promoted
 
 ## L-023 Merge only after gates are green on the exact head
 
-- Origin: reviewer process; date=2026-12-10
+- Origin: project=linked-workspace; batch=2026-12-10-save-ux-opa; date=2026-12-10
 - Problem: PRs were merged before the gate-fix commit landed (three times), forcing follow-up PRs.
-- Action: skill/report rule - record the verified head and merge only that head after green gates; report field "merged head == verified head".
-- Scope: template/.agents/skills/implement-change/SKILL.md; references/report-template.md.
+- Cost: three extra follow-up PRs and a window where main failed its own gates.
+- Action: skill/report rule: record the verified head; merge only that head after green gates.
+- Scope: template/.agents/skills/implement-change/SKILL.md; template/.agents/skills/implement-change/references/report-template.md
+- Done when: the report carries the verified head and the rule is stated.
 - Priority: P2
 - Owner: maintainer
 - Level: 2
+- Why not higher: merge is a maintainer action; CI required checks plus the report field are the practical guards.
 - Promoted to: template/.agents/skills/implement-change/SKILL.md
 - Proof: follow-up PRs #85/#90/#92 in linked-workspace after early merges.
 - Status: promoted
 
 ## L-024 Re-test agent flake claims standalone on tip and main
 
-- Origin: project=linked-workspace; date=2026-12-10
-- Problem: an agent claimed a failing spec "fails on origin/main too"; with a clean port environment it passed on main and failed on the tip (a real regression).
-- Action: review rule - reproduce standalone on tip AND main with no other stands running before accepting or rejecting a flake claim.
-- Scope: reviewer practice; recorded here for the factory review skill.
+- Origin: project=linked-workspace; batch=2026-12-10-save-ux-opa; date=2026-12-10
+- Problem: an agent claimed a failing spec fails on origin/main too; with a clean port environment it passed on main and failed on the tip (a real regression).
+- Cost: a real regression nearly accepted as environmental; review round spent on port-collision forensics.
+- Action: review rule: reproduce standalone on tip AND main with no other stands running before accepting or rejecting a flake claim.
+- Scope: template/.agents/skills/implement-change/SKILL.md
+- Done when: the skill states the standalone tip-vs-main reproduction rule.
 - Priority: P2
 - Owner: maintainer
 - Level: 2
+- Why not higher: flake classification is judgement; the rule forces evidence before classification.
 - Promoted to: template/.agents/skills/implement-change/SKILL.md
-- Proof: reviewer standalone tip-vs-main runs 2026-12-10 (L-12 regression vs agent-off port collision).
+- Proof: reviewer standalone runs 2026-12-10: L-12 regression vs agent-off port collision.
 - Status: promoted
