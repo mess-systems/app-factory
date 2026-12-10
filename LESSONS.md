@@ -43,6 +43,11 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 | L-014 | A green format check is not acceptance: AC ids need titled tests | 1 | promoted |
 | L-015 | A report that lists a subset of checks as green is not acceptance | 1 | promoted |
 | L-016 | Parallel branches reuse numbers in the shared decision log | 1 | promoted |
+| L-017 | e2e fixture port defaults collide with stands and each other | 1 | promoted |
+| L-020 | Mutation checks must rebuild the bundle | 2 | promoted |
+| L-021 | playwright -g can break intra-spec prerequisites | 2 | promoted |
+| L-023 | Merge only after gates are green on the exact head | 2 | promoted |
+| L-024 | Re-test agent flake claims standalone on tip and main | 2 | promoted |
 
 ## Entries
 
@@ -289,4 +294,71 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 - Level: 1
 - Promoted to: template/tools/pipeline-checks/src/decisions.ts; template/tools/pipeline-checks/bin/pipeline-checks.ts; scripts/test-template.sh
 - Proof: template/tools/pipeline-checks/src/decisions.test.ts, test "duplicate entry numbers are reported with both lines"; scripts/test-template.sh, case "L-016".
+- Status: promoted
+
+## L-017 e2e fixture port defaults collide with stands and each other
+
+- Origin: project=linked-workspace; date=2026-12-10
+- Problem: teaching/dev stands occupied e2e fixture ports (8199 agent-off, 8198 siteverify); full-suite runs failed with "server did not become ready", misread as pre-existing flakes.
+- Cost: wrong flake claims in an agent report; a review round spent disproving them.
+- Action: pipeline-checks ports collects default ports from playwright.config.ts and specs' LW_E2E_*_PORT fallbacks and fails on cross-file duplicates; included in all.
+- Scope: template/tools/pipeline-checks/src/ports.ts, bin wiring.
+- Done when: duplicate defaults fail; unique pass; same-file repeats ignored.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/ports.ts; bin/pipeline-checks.ts
+- Proof: ports.test.ts (3 tests); linked-workspace incident 2026-12-10.
+- Status: promoted
+
+## L-020 Mutation checks must rebuild the bundle
+
+- Origin: project=linked-workspace; date=2026-12-10
+- Problem: a source mutation appeared "not caught" because direct `bunx playwright test` serves the previously built bundle; only `bun run test:e2e` rebuilds.
+- Action: skill rule - mutate, BUILD, run, restore, BUILD; never judge a mutation from a direct playwright run.
+- Scope: template/.agents/skills/implement-change/SKILL.md.
+- Priority: P2
+- Owner: maintainer
+- Level: 2
+- Promoted to: template/.agents/skills/implement-change/SKILL.md
+- Proof: reviewer mutation round 2026-12-10 (red only after rebuild).
+- Status: promoted
+
+## L-021 playwright -g can break intra-spec prerequisites
+
+- Origin: project=linked-workspace; date=2026-12-10
+- Problem: `-g AC-3` filtered out an earlier test in the same spec that creates the fixture, and matched another change's AC-3 by substring; the failure looked like a regression.
+- Action: skill rule - run whole spec files for mutation/verification; anchor greps with the change id.
+- Scope: template/.agents/skills/implement-change/SKILL.md.
+- Priority: P2
+- Owner: maintainer
+- Level: 2
+- Promoted to: template/.agents/skills/implement-change/SKILL.md
+- Proof: reviewer -g AC-3 round 2026-12-10 (lw-chg-010/AC-3 lost its prerequisite).
+- Status: promoted
+
+## L-023 Merge only after gates are green on the exact head
+
+- Origin: reviewer process; date=2026-12-10
+- Problem: PRs were merged before the gate-fix commit landed (three times), forcing follow-up PRs.
+- Action: skill/report rule - record the verified head and merge only that head after green gates; report field "merged head == verified head".
+- Scope: template/.agents/skills/implement-change/SKILL.md; references/report-template.md.
+- Priority: P2
+- Owner: maintainer
+- Level: 2
+- Promoted to: template/.agents/skills/implement-change/SKILL.md
+- Proof: follow-up PRs #85/#90/#92 in linked-workspace after early merges.
+- Status: promoted
+
+## L-024 Re-test agent flake claims standalone on tip and main
+
+- Origin: project=linked-workspace; date=2026-12-10
+- Problem: an agent claimed a failing spec "fails on origin/main too"; with a clean port environment it passed on main and failed on the tip (a real regression).
+- Action: review rule - reproduce standalone on tip AND main with no other stands running before accepting or rejecting a flake claim.
+- Scope: reviewer practice; recorded here for the factory review skill.
+- Priority: P2
+- Owner: maintainer
+- Level: 2
+- Promoted to: template/.agents/skills/implement-change/SKILL.md
+- Proof: reviewer standalone tip-vs-main runs 2026-12-10 (L-12 regression vs agent-off port collision).
 - Status: promoted
