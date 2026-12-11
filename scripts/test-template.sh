@@ -42,11 +42,17 @@ dst="$tmp/demo"
 render "$dst"
 test -L "$dst/.claude/skills/implement-change" || die "skill symlink was not kept"
 test -f "$dst/.copier-answers.yml" || die "answers file missing"
+test -f "$dst/CHANGELOG.md" || die "the project got no CHANGELOG.md"
+test -f "$dst/LESSONS.md" || die "the project got no LESSONS.md"
+version="$(grep -m1 '"version"' "$here/template/tools/pipeline-checks/package.json" | sed -E 's/.*"([0-9.]+)".*/\1/')"
+grep -q "reusable-ci.yml@v$version" "$dst/.github/workflows/ci.yml" || die "ci.yml does not pin the reusable workflow at v$version"
+grep -q '"preview"' "$dst/package.json" || die "the starter package.json has no preview script"
 grep -q "_commit: v0.1.0" "$dst/.copier-answers.yml" || die "answers file does not record the template version"
 ls "$dst/tools/pipeline-checks/src" | grep -q '\.test\.ts$' && die "tests of the checks must not be copied into projects"
 cd "$dst"
 git init -q -b main && git add -A && "${g[@]}" commit -q -m "chore: start from app-factory"
 expect_pass "generated project passes check:all" bun run check:all
+expect_pass "generated project passes check:clean-tree" bun run check:clean-tree
 expect_pass "generated project passes skills check with 5 skills" bun run check:skills
 test "$(ls .agents/skills | wc -l)" -eq 5 || die "expected 5 skills"
 
@@ -140,6 +146,7 @@ cat > AGENT-REPORT-demo.md <<'MD'
 ## Checks run
 
 - [x] `bun run verify`
+- [x] `bun run check:all` exit 0
 
 ## Deviations from the spec
 
@@ -243,5 +250,18 @@ grep -q "example-employer" pipeline/forbidden.json || die "project-owned config 
 grep -q "_commit: v0.1.1" .copier-answers.yml || die "answers file was not moved to the new version"
 ok "copier update brings the change and keeps local edits"
 copier check-update --quiet && ok "copier check-update reports up to date" || die "check-update reports an update after updating"
+
+# 8. A project that deleted the starter files answers starter_code=false, and updates do not bring them back.
+dst3="$tmp/own-code"
+render "$dst3"
+(cd "$dst3" && git init -q -b main && git add -A && "${g[@]}" commit -q -m "chore: start" \
+  && git rm -q src/index.ts src/index.test.ts && "${g[@]}" commit -q -m "chore: own code only")
+(cd "$dst3" && copier update --defaults --quiet --vcs-ref v0.1.1 --data starter_code=false >/dev/null 2>&1) || die "copier update with starter_code=false failed"
+test -e "$dst3/src/index.ts" && die "update brought back the starter src/index.ts"
+test -e "$dst3/src/index.test.ts" && die "update brought back the starter src/index.test.ts"
+grep -q "starter_code: false" "$dst3/.copier-answers.yml" || die "the answer starter_code=false was not recorded"
+ok "copier update with starter_code=false does not bring back the starter files"
+(cd "$dst3" && echo "Own entry." >> CHANGELOG.md && git add -A && "${g[@]}" commit -q -m "docs: changelog" && copier update --defaults --quiet --vcs-ref v0.1.1 >/dev/null 2>&1 && grep -q "Own entry." CHANGELOG.md) || die "an update changed the project CHANGELOG.md"
+ok "the project CHANGELOG.md and LESSONS.md are not touched by updates"
 
 echo "template tests: $pass checks passed"
