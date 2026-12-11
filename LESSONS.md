@@ -48,6 +48,11 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 | L-021 | playwright -g can break intra-spec prerequisites | 2 | promoted |
 | L-023 | Merge only after gates are green on the exact head | 2 | promoted |
 | L-024 | Re-test agent flake claims standalone on tip and main | 2 | promoted |
+| L-025 | A tool unpacked into the repository root fails the clean-tree step | 1 | promoted |
+
+## Numbering
+
+The ids L-018, L-019 and L-022 were never committed to this repository, and the history does not say why. They are not reused: the next lesson takes the next number after the highest one in the index.
 
 ## Entries
 
@@ -373,4 +378,19 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 - Why not higher: flake classification is judgement; the rule forces evidence before classification.
 - Promoted to: template/.agents/skills/implement-change/SKILL.md
 - Proof: reviewer standalone runs 2026-12-10: L-12 regression vs agent-off port collision.
+- Status: promoted
+
+## L-025 A tool unpacked into the repository root fails the clean-tree step
+
+- Origin: project=skills-registry; batch=adopt-app-factory; date=2026-12-11
+- Problem: the reusable CI downloaded gitleaks with `tar -xz gitleaks` into the checkout. The next steps ran fine, then the clean-tree step reported the new file `gitleaks` and failed. Locally the same checks passed, because the tool was not there.
+- Cost: a red CI run on the adoption pull request of skills-registry, which was merged while red; main then failed the same step.
+- Action: unpack tools outside the working tree (`tar -C "$RUNNER_TEMP/..."`) and put them on PATH; `check:factory` flags a workflow step that unpacks an archive without a target directory.
+- Scope: .github/workflows/reusable-ci.yml; scripts/check-factory.ts.
+- Done when: the factory check fails on an unpack without `-C` or `-d` and passes on the fixed workflow.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: .github/workflows/reusable-ci.yml; scripts/check-factory.ts
+- Proof: scripts/check-factory.test.ts, test "L-025"; the pre-fix reusable-ci.yml of v0.4.0 fails `check:factory`.
 - Status: promoted

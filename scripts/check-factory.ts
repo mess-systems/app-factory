@@ -5,6 +5,7 @@
  *    and a "Why not higher" for levels 2 and 3; the index matches the entries.
  *  - Version: package.json of the checks, the first heading of CHANGELOG.md and the tag in the template's
  *    ci.yml.jinja agree.
+ *  - Workflows: a step that unpacks an archive must say where (tar -C, unzip -d), so a tool never lands in the checkout (L-025).
  * Prints the burndown of open lessons (by priority and age).
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -87,9 +88,22 @@ export function checkVersions(pkg: string, changelog: string, ciTemplate: string
   const problems: string[] = [];
   const v = (JSON.parse(pkg) as { version: string }).version;
   const top = /^## (\d+\.\d+\.\d+)\b/m.exec(changelog)?.[1];
-  const tag = /reusable-ci\.yml@v(\d+\.\d+\.\d+)/.exec(ciTemplate)?.[1];
+  const tag = /factory_version = '(\d+\.\d+\.\d+)'/.exec(ciTemplate)?.[1];
   if (top !== v) problems.push(`CHANGELOG.md top version ${top ?? 'none'} differs from the checks package version ${v}`);
-  if (tag !== v) problems.push(`template ci.yml.jinja pins the factory at v${tag ?? '?'}, but the version is ${v}`);
+  if (tag !== v) problems.push(`template ci.yml.jinja sets factory_version ${tag ?? '?'}, but the version is ${v}`);
+  if (!ciTemplate.includes('reusable-ci.yml@v{{ factory_version }}')) problems.push('template ci.yml.jinja must pin reusable-ci.yml through the factory_version variable');
+  return problems;
+}
+
+/** A tool unpacked into the working directory ends up in the checkout and fails clean-tree (L-025). */
+export function checkWorkflowUnpack(name: string, yaml: string): string[] {
+  const problems: string[] = [];
+  yaml.split('\n').forEach((line, i) => {
+    const code = line.replace(/#.*$/, '');
+    const tarExtract = /\btar\b[^|;&]*\s-?[A-Za-z]*x[A-Za-z]*\b/.test(code) && !/\s(-C|--directory)[ =]/.test(code);
+    const unzipNoDir = /\bunzip\b/.test(code) && !/\s-d\s/.test(code);
+    if (tarExtract || unzipNoDir) problems.push(`${name}:${i + 1}: unpacks an archive into the working directory; use tar -C or unzip -d with $RUNNER_TEMP (L-025)`);
+  });
   return problems;
 }
 
@@ -102,6 +116,9 @@ if (import.meta.main) {
       readFileSync(join(root, 'template/tools/pipeline-checks/package.json'), 'utf8'),
       readFileSync(join(root, 'CHANGELOG.md'), 'utf8'),
       readFileSync(join(root, 'template/.github/workflows/ci.yml.jinja'), 'utf8'),
+    ),
+    ...['.github/workflows/reusable-ci.yml', '.github/workflows/ci.yml', 'template/.github/workflows/ci.yml.jinja', 'template/.github/workflows/release.yml', 'template/.github/workflows/factory-update-check.yml'].flatMap((f) =>
+      checkWorkflowUnpack(f, readFileSync(join(root, f), 'utf8')),
     ),
   ];
   for (const line of burndown(md, new Date())) console.log(line);
