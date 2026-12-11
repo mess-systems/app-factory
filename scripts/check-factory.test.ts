@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { burndown, checkLessons, checkVersions, parseLessons } from './check-factory.ts';
+import { burndown, checkLessons, checkVersions, checkWorkflowUnpack, parseLessons } from './check-factory.ts';
 
 const entry = (over: Record<string, string | null> = {}) => {
   const f: Record<string, string | null> = {
@@ -47,7 +47,23 @@ test('burndown lists open lessons with age', () => {
   expect(lines.join('\n')).toContain('older than 30 days');
 });
 
+const ci = (v: string) => `{%- set factory_version = '${v}' -%}\nuses: x/y/.github/workflows/reusable-ci.yml@v{{ factory_version }}\n`;
+
 test('versions must agree', () => {
-  expect(checkVersions('{"version":"0.1.0"}', '# Changelog\n\n## 0.1.0 (2026-12-05)\n', 'uses: x/y/.github/workflows/reusable-ci.yml@v0.1.0')).toEqual([]);
-  expect(checkVersions('{"version":"0.2.0"}', '## 0.1.0\n', '...reusable-ci.yml@v0.1.0').length).toBe(2);
+  expect(checkVersions('{"version":"0.1.0"}', '# Changelog\n\n## 0.1.0 (2026-12-05)\n', ci('0.1.0'))).toEqual([]);
+  expect(checkVersions('{"version":"0.2.0"}', '## 0.1.0\n', ci('0.1.0')).length).toBe(2);
+});
+
+test('the pin must go through the factory_version variable', () => {
+  expect(checkVersions('{"version":"0.1.0"}', '## 0.1.0\n', "{%- set factory_version = '0.1.0' -%}\nuses: x/y/.github/workflows/reusable-ci.yml@v0.1.0\n").length).toBe(1);
+});
+
+test('L-025: an archive unpacked into the working directory is flagged', () => {
+  const bad = 'run: curl -sSfL https://example.com/tool.tar.gz | tar -xz tool';
+  expect(checkWorkflowUnpack('w.yml', bad).length).toBe(1);
+  expect(checkWorkflowUnpack('w.yml', 'run: unzip tool.zip').length).toBe(1);
+  expect(checkWorkflowUnpack('w.yml', 'run: curl -sSfL https://example.com/tool.tar.gz | tar -xz -C "$RUNNER_TEMP/tool" tool')).toEqual([]);
+  expect(checkWorkflowUnpack('w.yml', 'run: unzip tool.zip -d "$RUNNER_TEMP/tool"')).toEqual([]);
+  expect(checkWorkflowUnpack('w.yml', '# tar -xz tool in a comment')).toEqual([]);
+  expect(checkWorkflowUnpack('w.yml', 'run: tar -czf out.tar.gz dir')).toEqual([]);
 });

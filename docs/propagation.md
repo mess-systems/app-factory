@@ -33,7 +33,7 @@ The template version is also visible to Renovate: the `copier` manager reads `.c
 
 ### Reusable workflow and its pin
 
-Projects call `uses: mess-systems/app-factory/.github/workflows/reusable-ci.yml@v0.2.0` ([docs](https://docs.github.com/en/actions/using-workflows/reusing-workflows)). The tag is written literally in the template's `ci.yml.jinja`, so `copier update` moves it with the template, and Renovate's `github-actions` manager can raise it too. The preset groups both into one pull request. For stricter supply chain control a project can pin the commit SHA of the tag instead; then Renovate keeps the SHA.
+Projects call `uses: mess-systems/app-factory/.github/workflows/reusable-ci.yml@v0.4.1` ([docs](https://docs.github.com/en/actions/using-workflows/reusing-workflows)). The tag comes from one variable, `factory_version`, at the top of the template's `ci.yml.jinja`, so `copier update` moves it with the template, and Renovate's `github-actions` manager can raise it too. The preset groups both into one pull request. For stricter supply chain control a project can pin the commit SHA of the tag instead; then Renovate keeps the SHA.
 
 The `uses` syntax `{owner}/{repo}/.github/workflows/{filename}@{ref}` works for public and private repositories according to the GitHub documentation. For a private factory repository, check the Actions access setting of the repository before the first call from another repository (not verified here).
 

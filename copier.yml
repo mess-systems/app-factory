@@ -28,6 +28,11 @@ _exclude:
     /.claude/skills/visual-check-against-design
     /.claude/skills/e2e-browser-testing
     {% endif %}
+  - |
+    {% if not starter_code %}
+    /src/index.ts
+    /src/index.test.ts
+    {% endif %}
 
 # Files that belong to the project after the first copy. Updates never overwrite them.
 _skip_if_exists:
@@ -42,6 +47,8 @@ _skip_if_exists:
   - /docs/plan/NEXT.md
   - /docs/adr/README.md
   - /openspec/README.md
+  - /CHANGELOG.md
+  - /LESSONS.md
 
 _message_after_copy: |
   Project "{{ project_name }}" created in {{ _copier_conf.dst_path }}.
@@ -94,6 +101,11 @@ has_ui:
 require_dco:
   type: bool
   help: Require a Developer Certificate of Origin sign-off on commits?
+  default: true
+
+starter_code:
+  type: bool
+  help: Include the starter src/index.ts and src/index.test.ts? Answer no once the project has its own code, so that copier update does not bring them back.
   default: true
 
 maintainer_handle:
