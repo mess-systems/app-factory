@@ -6,7 +6,8 @@ Leave the scenario checkboxes unticked: they are for the reviewer. Merging this 
 
 ## Change
 
-- Issue: Closes #
+- Issue: Closes # <!-- or Refs #N for partial work, or "none"; a bare "Issue #N" fails the report check. A closing keyword closes the issue only on merge into the default branch. -->
+- Stacked on: none <!-- or the pull request number this one is stacked on; before this pull request is merged its base must be main (skill implement-change, close out) -->
 - OpenSpec change: `chg-...`
 - Requirements: PREFIX-FR-... <!-- comma separated ids; release notes group pull requests by these -->
 - Design: none <!-- design ids or links, or "none" -->

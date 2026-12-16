@@ -75,6 +75,17 @@ test('Checks run must list check:all with its result, not a subset', () => {
   expect(checkReport(failed).join()).toContain('needs its result');
 });
 
+test('the Issue line must be Closes #N, Refs #N or none, not a bare Issue #N', () => {
+  expect(checkReport(base.replace('- Issue: Closes #1', '- Issue: Issue #1')).join()).toContain('Issue line');
+  expect(checkReport(base.replace('- Issue: Closes #1', '- Issue: #1')).join()).toContain('Issue line');
+  expect(checkReport(base.replace('- Issue: Closes #1', '- Issue: Closes #')).join()).toContain('Issue line');
+  expect(checkReport(base.replace('- Issue: Closes #1', '- Issue:')).join()).toContain('Issue line');
+  expect(checkReport(base.replace('- Issue: Closes #1\n', '')).join()).toContain('Issue line');
+  expect(checkReport(base.replace('- Issue: Closes #1', '- Issue: Refs #1'))).toEqual([]);
+  expect(checkReport(base.replace('- Issue: Closes #1', '- Issue: none'))).toEqual([]);
+  expect(checkReport(base.replace('- Issue: Closes #1', '- Issue: Closes #1, Closes #2'))).toEqual([]);
+});
+
 test('a friction log row needs all four cells', () => {
   const row = `| Detour | Time lost | Cause | Guardrail |
 |---|---|---|---|

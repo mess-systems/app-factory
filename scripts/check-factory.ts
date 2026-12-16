@@ -6,6 +6,7 @@
  *  - Version: package.json of the checks, the first heading of CHANGELOG.md and the tag in the template's
  *    ci.yml.jinja agree.
  *  - Workflows: a step that unpacks an archive must say where (tar -C, unzip -d), so a tool never lands in the checkout (L-025).
+ *  - Template rules: the stacked-PR rule (L-026) and the issue-reference rule (L-027) stay in the skill, the pull request template and AGENTS.md.jinja.
  * Prints the burndown of open lessons (by priority and age).
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -107,6 +108,20 @@ export function checkWorkflowUnpack(name: string, yaml: string): string[] {
   return problems;
 }
 
+/** The stacked-PR rule (L-026) and the issue-reference rule (L-027) must stay in the template. */
+export function checkTemplateRules(skill: string, prTemplate: string, agents: string): string[] {
+  const problems: string[] = [];
+  if (!skill.includes('its base must be `main`') || !skill.includes('do not rely on GitHub retargeting automatically')) {
+    problems.push('implement-change SKILL.md lost the stacked-PR rule: before a stacked pull request is merged its base must be `main`; do not rely on GitHub retargeting automatically (L-026)');
+  }
+  if (!prTemplate.includes('- Stacked on:')) problems.push('pull_request_template.md lost the "- Stacked on:" field (L-026)');
+  if (!prTemplate.includes('- Issue: Closes #')) problems.push('pull_request_template.md lost the "- Issue: Closes #" line (L-027)');
+  if (!agents.includes('`Closes #N`') || !agents.includes('default branch')) {
+    problems.push('AGENTS.md.jinja lost the issue-reference rule: Closes #N, and a closing keyword acts only on the default branch (L-027)');
+  }
+  return problems;
+}
+
 if (import.meta.main) {
   const root = join(import.meta.dir, '..');
   const md = readFileSync(join(root, 'LESSONS.md'), 'utf8');
@@ -119,6 +134,11 @@ if (import.meta.main) {
     ),
     ...['.github/workflows/reusable-ci.yml', '.github/workflows/ci.yml', 'template/.github/workflows/ci.yml.jinja', 'template/.github/workflows/release.yml', 'template/.github/workflows/factory-update-check.yml'].flatMap((f) =>
       checkWorkflowUnpack(f, readFileSync(join(root, f), 'utf8')),
+    ),
+    ...checkTemplateRules(
+      readFileSync(join(root, 'template/.agents/skills/implement-change/SKILL.md'), 'utf8'),
+      readFileSync(join(root, 'template/.github/pull_request_template.md'), 'utf8'),
+      readFileSync(join(root, 'template/AGENTS.md.jinja'), 'utf8'),
     ),
   ];
   for (const line of burndown(md, new Date())) console.log(line);

@@ -56,6 +56,12 @@ expect_pass "generated project passes check:clean-tree" bun run check:clean-tree
 expect_pass "generated project passes skills check with 5 skills" bun run check:skills
 test "$(ls .agents/skills | wc -l)" -eq 5 || die "expected 5 skills"
 
+# L-026: the stacked-PR rule and the Stacked on field reach the generated project
+grep -q 'its base must be `main`' .agents/skills/implement-change/SKILL.md || die "L-026 the stacked-PR rule did not reach the generated project"
+grep -q 'do not rely on GitHub retargeting automatically' .agents/skills/implement-change/SKILL.md || die "L-026 the retarget warning did not reach the generated project"
+grep -q '^- Stacked on:' .github/pull_request_template.md || die "L-026 the Stacked on field did not reach the generated project"
+ok "L-026 the generated project carries the stacked-PR rule and field"
+
 # 3. Guardrails fire on fixtures that reproduce the lessons.
 mkdir -p src
 printf "export const title = '%b';\n" '\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb5\xd1\x82' > src/fixture.ts
@@ -170,6 +176,16 @@ expect_pass "L-005 a complete report passes" bun tools/pipeline-checks/bin/pipel
 sed -i 's/| done |/| going |/' AGENT-REPORT-demo.md
 expect_fail "L-005 a report with an invalid item status is flagged" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
 sed -i 's/| going |/| done |/' AGENT-REPORT-demo.md
+# L-027: the Issue line must be a closing keyword, Refs or none, not a bare Issue #N
+sed -i 's/- Issue: Closes #1/- Issue: Issue #1/' AGENT-REPORT-demo.md
+expect_fail "L-027 a bare Issue #N reference is flagged" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
+grep -q 'Issue line' "$tmp/out.log" || { cat "$tmp/out.log"; die "report failed for another reason than the Issue line"; }
+ok "L-027 the failure names the Issue line"
+sed -i 's/- Issue: Issue #1/- Issue: Refs #1/' AGENT-REPORT-demo.md
+expect_pass "L-027 Refs #N for partial work passes" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
+sed -i 's/- Issue: Refs #1/- Issue: none/' AGENT-REPORT-demo.md
+expect_pass "L-027 an explicit none passes" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
+sed -i 's/- Issue: none/- Issue: Closes #1/' AGENT-REPORT-demo.md
 sed -i '/^## Friction log$/,/^none$/d' AGENT-REPORT-demo.md
 expect_fail "a report without a friction log is flagged" bun tools/pipeline-checks/bin/pipeline-checks.ts report AGENT-REPORT-demo.md
 rm AGENT-REPORT-demo.md
