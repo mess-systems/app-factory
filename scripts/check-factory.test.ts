@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { burndown, checkLessons, checkVersions, checkWorkflowUnpack, parseLessons } from './check-factory.ts';
+import { burndown, checkLessons, checkTemplateRules, checkVersions, checkWorkflowUnpack, parseLessons } from './check-factory.ts';
 
 const entry = (over: Record<string, string | null> = {}) => {
   const f: Record<string, string | null> = {
@@ -66,4 +66,15 @@ test('L-025: an archive unpacked into the working directory is flagged', () => {
   expect(checkWorkflowUnpack('w.yml', 'run: unzip tool.zip -d "$RUNNER_TEMP/tool"')).toEqual([]);
   expect(checkWorkflowUnpack('w.yml', '# tar -xz tool in a comment')).toEqual([]);
   expect(checkWorkflowUnpack('w.yml', 'run: tar -czf out.tar.gz dir')).toEqual([]);
+});
+
+test('L-026/L-027: the template keeps the stacked-PR and issue-reference rules', () => {
+  const skill = 'before a stacked pull request is merged, its base must be `main`; do not rely on GitHub retargeting automatically';
+  const pr = '- Issue: Closes #\n- Stacked on: none';
+  const agents = 'names it with `Closes #N`; a closing keyword acts only on the default branch';
+  expect(checkTemplateRules(skill, pr, agents)).toEqual([]);
+  expect(checkTemplateRules('no rules here', pr, agents).join()).toContain('L-026');
+  expect(checkTemplateRules(skill, '- Issue: Closes #', agents).join()).toContain('Stacked on');
+  expect(checkTemplateRules(skill, '- Stacked on: none', agents).join()).toContain('L-027');
+  expect(checkTemplateRules(skill, pr, 'no rules here').join()).toContain('L-027');
 });

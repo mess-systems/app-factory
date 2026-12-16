@@ -1,7 +1,8 @@
 /**
  * Structure check for the coding agent's final report (AGENT-REPORT-<change>.md, the pull request body).
  * It checks that the report is complete and honest in form: sections present, template hints removed,
- * scenario checkboxes left to the reviewer, every item has a status, a stale todo cannot hide in the table, and the
+ * the issue reference is a closing keyword (not a bare "Issue #N"), scenario checkboxes left to the reviewer,
+ * every item has a status, a stale todo cannot hide in the table, and the
  * friction log (the detours of the run) is filled or says "none".
  */
 import { readFileSync } from 'node:fs';
@@ -14,6 +15,19 @@ export function checkReport(text: string): string[] {
   for (const h of REQUIRED_HEADINGS) if (!text.includes(`\n${h}`) && !text.startsWith(h)) problems.push(`missing section "${h}"`);
   if (/<!--/.test(text)) problems.push('template comments (<!-- ... -->) must be removed');
   if (/\bAC-n\b|<change-name>|<branch>/.test(text)) problems.push('template placeholders are still present (AC-n, <change-name> or <branch>)');
+
+  const change = text.split(/^## Change\s*$/m)[1]?.split(/^## /m)[0];
+  if (change !== undefined) {
+    const issueLine = /^-\s*Issue:\s*(.*)$/m.exec(change);
+    if (!issueLine) {
+      problems.push('the Change section needs an Issue line: "- Issue: Closes #N", "Refs #N" (partial work) or "none"');
+    } else {
+      const value = issueLine[1]!.trim();
+      const parts = value.split(',').map((p) => p.trim());
+      const valid = /^none$/i.test(value) || parts.every((p) => /^(Closes|Refs)\s+#\d+$/i.test(p));
+      if (!valid) problems.push(`the Issue line must be "Closes #N", "Refs #N" (partial work) or "none" (is "${value}"); a bare "Issue #N" does not close the issue, and a closing keyword acts only on the default branch`);
+    }
+  }
 
   const scenarios = text.split(/^### Acceptance scenarios\s*$/m)[1]?.split(/^## /m)[0] ?? '';
   if (/^\s*-\s*\[[xX]\]/m.test(scenarios)) problems.push('scenario checkboxes must stay unticked: the reviewer ticks them');
