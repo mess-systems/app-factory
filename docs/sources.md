@@ -1,6 +1,6 @@
 # Sources and checks
 
-All links opened on 2026-12-05 (Moscow time). The links below were opened by the author of this repository, with these results.
+All links in the first table opened on 2026-12-05; later sections state their own day. The links below were opened by the author of this repository, with these results.
 
 | Claim used here | Source | Result |
 |---|---|---|
@@ -22,3 +22,10 @@ Facts found by running the template, not taken from a document:
 
 - Bun 1.4.4 writes an empty tarball URL in `bun.lock` for packages from the default registry, so the lockfile check accepts an empty URL.
 - typescript-eslint 8.74.0 declares `typescript: >=4.8.4 <6.1.0` and stops with an error under TypeScript 7.0, which is the `latest` tag today. The starter install pins `typescript@~6.0.0`.
+
+## Opened on 2026-12-16
+
+| Claim used here | Source | Result |
+|---|---|---|
+| Closing keywords (close/closes/closed, fix/fixes/fixed, resolve/resolves/resolved) link a pull request to an issue; the keywords are interpreted only when the pull request targets the default branch, and the issue closes when the pull request is merged into the default branch (L-026, L-027) | https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue | confirmed |
+| The base branch of an open pull request is changed manually; the page describes no automatic retargeting of stacked pull requests (L-026) | https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/changing-the-base-branch-of-a-pull-request | confirmed |

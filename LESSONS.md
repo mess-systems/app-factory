@@ -49,6 +49,8 @@ Burndown: `bun run check:factory` lists open lessons by priority and age. Review
 | L-023 | Merge only after gates are green on the exact head | 2 | promoted |
 | L-024 | Re-test agent flake claims standalone on tip and main | 2 | promoted |
 | L-025 | A tool unpacked into the repository root fails the clean-tree step | 1 | promoted |
+| L-026 | A stacked pull request merged into an already-merged base branch | 2 | promoted |
+| L-027 | An issue named without a closing keyword stays open | 1 | promoted |
 
 ## Numbering
 
@@ -393,4 +395,35 @@ The ids L-018, L-019 and L-022 were never committed to this repository, and the 
 - Level: 1
 - Promoted to: .github/workflows/reusable-ci.yml; scripts/check-factory.ts
 - Proof: scripts/check-factory.test.ts, test "L-025"; the pre-fix reusable-ci.yml of v0.4.0 fails `check:factory`.
+- Status: promoted
+
+## L-026 A stacked pull request merged into an already-merged base branch
+
+- Origin: project=skills-registry; batch=adopt-app-factory; date=2026-12-11
+- Problem: skills-registry PR #9 (feat/sr-chg-001-release-governance) was stacked on PR #7 (chore/copier-update-v0.4.1) and its body said "Merge #7 first; GitHub then retargets this pull request to main". PR #7 was merged, and PR #9 was merged 8 seconds later with its base still chore/copier-update-v0.4.1: GitHub did not retarget it. sr-chg-001 landed on the feature branch, not on main, and its `Closes #5` left issue #5 open, because a closing keyword acts only on the default branch. linked-workspace PR #95 and #96 were also merged into feature branches.
+- Cost: work believed merged was absent from main; an issue stayed open after "its" pull request merged; recovery by hand.
+- Action: Close-out rule and template field: before a stacked pull request is merged its base must be main; if the pull request it was stacked on is already merged, retarget this one to main and rebase if needed, before merging; do not rely on automatic retargeting; after the merge, check that the commits are on main and the issue closed.
+- Scope: template/.agents/skills/implement-change/SKILL.md (close out), template/.github/pull_request_template.md (Stacked on field), template/AGENTS.md.jinja, scripts/check-factory.ts (rule-text check).
+- Done when: the skill states the retarget-before-merge rule and the post-merge check, the pull request template has the Stacked on field, check:factory fails when the rule text leaves the template, and a generated project carries the rule and the field.
+- Priority: P1
+- Owner: maintainer
+- Level: 2
+- Why not higher: a network-free check cannot know whether the base pull request is still open (a legitimate stack) or already merged; failing every non-main base would block valid stacks, and the merge itself is a maintainer action. check:factory guards that the rule text stays in the template.
+- Promoted to: template/.agents/skills/implement-change/SKILL.md; template/.github/pull_request_template.md; template/AGENTS.md.jinja; scripts/check-factory.ts
+- Proof: scripts/check-factory.test.ts, test "L-026/L-027: the template keeps the stacked-PR and issue-reference rules"; scripts/test-template.sh, case "L-026".
+- Status: promoted
+
+## L-027 An issue named without a closing keyword stays open
+
+- Origin: project=linked-workspace; batch=2026-12-10-save-ux-opa; date=2026-12-11
+- Problem: linked-workspace PR #95, #96 and #102 wrote "Issue #80", "Issue #81" and "Issue #101" in their bodies instead of `Closes #N`, so the issues stayed open although the work was done. The rule already existed in the AGENTS.md template, the implement-change skill and the pull request template hint, but nothing enforced it: the report check validated sections, placeholders and statuses, not the Issue line, so an agent could rewrite the line and every check stayed green. PR #95 and #96 also merged into feature branches, where even a closing keyword would not have closed the issues (L-026).
+- Cost: three issues open after their work merged; a false burndown and manual closing.
+- Action: Extend the report check: the Issue line of the Change section must be `Closes #N`, `Refs #N` (partial work) or `none`; a bare `Issue #N` fails. Strengthen the existing rule text in place with the default-branch fact, not a second copy.
+- Scope: template/tools/pipeline-checks/src/report.ts and its tests, template/AGENTS.md.jinja, template/.agents/skills/implement-change/SKILL.md, template/.github/pull_request_template.md, scripts/test-template.sh.
+- Done when: the report check fails a bare `Issue #N`, a keyword without a number, an empty Issue line and a missing Issue line, and passes `Closes #N`, `Refs #N`, `none` and several closing keywords; a generated project shows the same.
+- Priority: P1
+- Owner: maintainer
+- Level: 1
+- Promoted to: template/tools/pipeline-checks/src/report.ts; template/AGENTS.md.jinja; template/.agents/skills/implement-change/SKILL.md; template/.github/pull_request_template.md
+- Proof: template/tools/pipeline-checks/src/report.test.ts, test "the Issue line must be Closes #N, Refs #N or none, not a bare Issue #N"; scripts/test-template.sh, case "L-027".
 - Status: promoted
